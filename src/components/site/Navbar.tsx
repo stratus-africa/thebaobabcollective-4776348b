@@ -121,17 +121,9 @@ export function Navbar() {
   const activeLinkColor = overlay ? "text-cream" : "text-foreground";
 
   const topBar =
-    (menu.topBarEnabled && menu.topBarText) || trustpilotUrl ? (
-      <div className="relative z-[40] bg-forest text-forest-foreground px-4 sm:px-6 lg:px-10">
-        <div className="mx-auto flex max-w-[1840px] flex-wrap items-center justify-center gap-x-6 gap-y-1 py-1.5 sm:grid sm:grid-cols-[1fr_auto_1fr]">
-          <span className="hidden sm:block" aria-hidden="true" />
-          <span className="hidden sm:block text-center text-[10px] tracking-normal font-medium">
-            {menu.topBarEnabled ? menu.topBarText : ""}
-          </span>
-          <div className="flex justify-end">
-            <TrustpilotLogo url={trustpilotUrl} />
-          </div>
-        </div>
+    menu.topBarEnabled && menu.topBarText ? (
+      <div className="relative z-[40] bg-forest text-forest-foreground px-4 sm:px-6 lg:px-10 py-2 text-center text-[10px] tracking-normal font-medium">
+        {menu.topBarText}
       </div>
     ) : null;
 
@@ -279,6 +271,9 @@ export function Navbar() {
 
             {/* Right side actions */}
             <div className="hidden lg:flex items-center gap-3 shrink-0">
+              <div className={activeLinkColor}>
+                <TrustpilotLogo url={trustpilotUrl} />
+              </div>
               <Button asChild variant="ghost" size="icon" className={`h-10 w-10 ${linkColor}`}>
                 <Link to="/adventures" aria-label="Browse adventures" title="Browse adventures">
                   <Search className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
@@ -311,7 +306,8 @@ export function Navbar() {
               )}
             </div>
 
-            <div className="ml-auto lg:hidden">
+            <div className={`ml-auto lg:hidden flex flex-col sm:flex-row items-center gap-2 ${activeLinkColor}`}>
+              <TrustpilotLogo url={trustpilotUrl} />
               {menu.ctaTo ? (
                 <Button asChild variant="safari" className="h-10 px-3 text-xs">
                   <Link to={menu.ctaTo as any}>{menu.ctaLabel}<ArrowUpRight aria-hidden="true" /></Link>
