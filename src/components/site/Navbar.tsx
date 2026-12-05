@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { Menu, X, ChevronDown, Search, LogOut, Settings, Zap } from "lucide-react";
 import { Link, useNavigate, useLocation } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getPageContent } from "@/lib/page-content.functions";
+import { TrustpilotLogo } from "@/components/site/TrustpilotBadge";
 
 import { EnquireDialog } from "@/components/site/EnquireDialog";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
@@ -35,6 +39,13 @@ export function Navbar() {
   const location = useLocation();
   const { logoUrl } = useSiteSettings();
   const menu = useMenuConfig();
+  const fetchFooter = useServerFn(getPageContent);
+  const { data: footer } = useQuery({
+    queryKey: ["page-content", "footer"],
+    queryFn: () => fetchFooter({ data: { key: "footer" } }),
+    staleTime: 5 * 60_000,
+  });
+  const trustpilotUrl = typeof footer?.["trustpilot_url"] === "string" ? footer["trustpilot_url"] : "";
   const headerRef = useRef<HTMLElement>(null);
 
   const primaryItems = menu.primary.filter((i) => !i.hidden);
@@ -109,9 +120,17 @@ export function Navbar() {
   const activeLinkColor = overlay ? "text-cream" : "text-foreground";
 
   const topBar =
-    menu.topBarEnabled && menu.topBarText ? (
-      <div className="relative z-[40] bg-forest text-forest-foreground py-2.5 px-4 text-center text-[10px] tracking-[0.3em] uppercase font-medium">
-        {menu.topBarText}
+    (menu.topBarEnabled && menu.topBarText) || trustpilotUrl ? (
+      <div className="relative z-[40] bg-forest text-forest-foreground px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex max-w-[1840px] flex-wrap items-center justify-center gap-x-6 gap-y-1 py-1.5 sm:grid sm:grid-cols-[1fr_auto_1fr]">
+          <span className="hidden sm:block" aria-hidden="true" />
+          <span className="text-center text-[10px] tracking-[0.3em] uppercase font-medium">
+            {menu.topBarEnabled ? menu.topBarText : ""}
+          </span>
+          <div className="flex justify-end">
+            <TrustpilotLogo url={trustpilotUrl} />
+          </div>
+        </div>
       </div>
     ) : null;
 
