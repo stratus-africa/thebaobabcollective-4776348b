@@ -35,6 +35,7 @@ export type Database = {
           terrain: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deposit_usd?: number
@@ -80,40 +81,41 @@ export type Database = {
       adventures_page_blocks: {
         Row: {
           created_at: string
-          cta: Json
-          hero: Json
+          cta: NonNullable<Json>
+          hero: NonNullable<Json>
           id: string
-          philosophy: Json
-          signatures: Json
+          philosophy: NonNullable<Json>
+          signatures: NonNullable<Json>
           singleton: boolean
-          styles: Json
-          terrains: Json
+          styles: NonNullable<Json>
+          terrains: NonNullable<Json>
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          cta?: Json
-          hero?: Json
+          cta?: NonNullable<Json>
+          hero?: NonNullable<Json>
           id?: string
-          philosophy?: Json
-          signatures?: Json
+          philosophy?: NonNullable<Json>
+          signatures?: NonNullable<Json>
           singleton?: boolean
-          styles?: Json
-          terrains?: Json
+          styles?: NonNullable<Json>
+          terrains?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           created_at?: string
-          cta?: Json
-          hero?: Json
+          cta?: NonNullable<Json>
+          hero?: NonNullable<Json>
           id?: string
-          philosophy?: Json
-          signatures?: Json
+          philosophy?: NonNullable<Json>
+          signatures?: NonNullable<Json>
           singleton?: boolean
-          styles?: Json
-          terrains?: Json
+          styles?: NonNullable<Json>
+          terrains?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
         }
@@ -127,6 +129,7 @@ export type Database = {
           id: string
           note: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           booking_id: string
@@ -172,6 +175,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deposit_usd?: number
@@ -247,6 +251,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           also_good_months?: string[] | null
           best_for?: string[] | null
@@ -308,6 +313,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -340,6 +346,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -368,6 +375,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -409,6 +417,7 @@ export type Database = {
           travel_dates: string | null
           trip_type: string | null
         }
+        ComputedFields: never
         Insert: {
           accommodation_style?: string | null
           adults?: number | null
@@ -470,6 +479,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           answer: string
           category: Database["public"]["Enums"]["faq_category"]
@@ -509,6 +519,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           created_at?: string
@@ -570,6 +581,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author?: string | null
           category: string
@@ -621,6 +633,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           hero_image: string
@@ -663,6 +676,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amenities?: string[]
           created_at?: string
@@ -701,6 +715,7 @@ export type Database = {
           email: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -726,6 +741,7 @@ export type Database = {
           pdf_url: string | null
           travelling_party: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           earliest_date?: string | null
@@ -767,6 +783,7 @@ export type Database = {
           status: string
           travel_dates: string | null
         }
+        ComputedFields: never
         Insert: {
           budget_usd?: string | null
           created_at?: string
@@ -806,6 +823,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -828,17 +846,18 @@ export type Database = {
         Row: {
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -850,6 +869,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -880,6 +900,7 @@ export type Database = {
           trip_taken: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -915,6 +936,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -935,6 +957,7 @@ export type Database = {
           total_count: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           total_count?: number
@@ -952,15 +975,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      delete_email: {
-        Args: { message_id: number; queue_name: string }
-        Returns: boolean
-      }
-      email_queue_dispatch: { Args: never; Returns: undefined }
-      enqueue_email: {
-        Args: { payload: Json; queue_name: string }
-        Returns: number
-      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -968,23 +982,9 @@ export type Database = {
         }
         Returns: boolean
       }
-      increment_visitor_counter: { Args: never; Returns: undefined }
-      move_to_dlq: {
-        Args: {
-          dlq_name: string
-          message_id: number
-          payload: Json
-          source_queue: string
-        }
-        Returns: number
-      }
-      read_email_batch: {
-        Args: { batch_size: number; queue_name: string; vt: number }
-        Returns: {
-          message: Json
-          msg_id: number
-          read_ct: number
-        }[]
+      increment_visitor_counter: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
     }
     Enums: {
