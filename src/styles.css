@@ -16,7 +16,8 @@
     font-style: normal;
     font-weight: 300 700;
     font-display: swap;
-    src: url("https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMa1ZL7.woff2") format("woff2");
+    src: url("https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMa1ZL7.woff2")
+      format("woff2");
   }
 }
 
@@ -83,6 +84,12 @@
   --color-admin-canvas: var(--admin-canvas);
   --color-admin-panel: var(--admin-panel);
   --color-admin-panel-border: var(--admin-panel-border);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 /* ============================================================
@@ -270,6 +277,67 @@
   --admin-canvas: oklch(0.23 0.042 145);
   --admin-panel: oklch(0.27 0.05 145);
   --admin-panel-border: oklch(0.34 0.052 145);
+}
+
+/* Admin-only shadcn theme: public pages retain their safari palette. */
+.admin-theme {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.22 0.006 285);
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --primary: var(--forest);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.96 0.002 285);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: oklch(0.52 0.01 285);
+  --accent: oklch(0.94 0.012 150);
+  --accent-foreground: var(--forest);
+  --border: oklch(0.9 0.003 285);
+  --input: var(--border);
+  --ring: var(--forest);
+  --sidebar: oklch(0.985 0.001 285);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --admin-bar: var(--background);
+  --admin-menu: var(--sidebar);
+  --admin-menu-hover: var(--accent);
+  --admin-menu-fg: var(--foreground);
+  --admin-menu-muted: var(--muted-foreground);
+  --admin-accent: var(--primary);
+  --admin-accent-fg: var(--primary-foreground);
+  --admin-canvas: oklch(0.985 0.001 285);
+  --admin-panel: var(--card);
+  --admin-panel-border: var(--border);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
+.admin-theme :is(h1, h2, h3, h4, h5, .font-serif) {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
+.admin-theme * {
+  border-color: var(--border);
+}
+.dark .admin-theme {
+  --background: oklch(0.2 0.005 285);
+  --foreground: oklch(0.96 0.002 285);
+  --primary: oklch(0.7 0.08 150);
+  --primary-foreground: oklch(0.2 0.005 285);
+  --secondary: oklch(0.27 0.005 285);
+  --muted-foreground: oklch(0.7 0.008 285);
+  --accent: oklch(0.3 0.02 150);
+  --accent-foreground: oklch(0.85 0.06 150);
+  --border: oklch(0.33 0.005 285);
+  --sidebar: oklch(0.18 0.005 285);
+  --ring: var(--primary);
+  --admin-canvas: oklch(0.18 0.005 285);
 }
 
 @layer base {

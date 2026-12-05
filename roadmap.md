@@ -1,1 +1,2 @@
 - [x] Trustpilot rating badge (footer + homepage testimonials, admin settings)
+- [x] Redesign admin navigation and dashboard with shadcn; verify signed-in desktop and mobile views.

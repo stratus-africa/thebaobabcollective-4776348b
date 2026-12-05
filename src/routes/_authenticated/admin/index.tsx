@@ -2,6 +2,19 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { adminDashboard } from "@/lib/admin.functions";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+} from "@/components/ui/table";
 import {
   MessageSquare,
   Compass,
@@ -12,425 +25,349 @@ import {
   HelpCircle,
   Mail,
   Plus,
-  ArrowRight,
+  ArrowUpRight,
   AlertTriangle,
   CheckCircle2,
-  CalendarClock,
-  Sparkles,
   Users,
+  RefreshCw,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
+  head: () => ({
+    meta: [
+      { title: "Dashboard | The Baobab Collective Admin" },
+      {
+        name: "description",
+        content: "Manage Baobab Collective content, traveller enquiries and website activity.",
+      },
+      { property: "og:title", content: "Baobab Collective Admin Dashboard" },
+      {
+        property: "og:description",
+        content: "Website content and traveller enquiry management for The Baobab Collective.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: Dashboard,
 });
 
 function formatRelative(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const m = Math.round(diff / 60000);
-  if (m < 1) return "Just now";
-  if (m < 60) return `${m}m ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h}h ago`;
-  const d = Math.round(h / 24);
-  return `${d}d ago`;
-}
-
-function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`bg-muted/60 animate-pulse rounded-md ${className}`} />;
-}
-
-function Panel({
-  title,
-  subtitle,
-  action,
-  children,
-}: {
-  title: string;
-  subtitle?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="bg-admin-panel border border-admin-panel-border shadow-[0_1px_2px_rgba(0,0,0,0.04)] rounded-xl overflow-hidden">
-      <header className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-admin-panel-border bg-admin-canvas/40">
-        <div>
-          <h2 className="text-[14px] font-semibold text-foreground tracking-tight">{title}</h2>
-          {subtitle && <p className="text-[11px] text-foreground/50 mt-0.5">{subtitle}</p>}
-        </div>
-        {action}
-      </header>
-      <div>{children}</div>
-    </section>
-  );
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  return hours < 24 ? `${hours}h ago` : `${Math.round(hours / 24)}d ago`;
 }
 
 function Dashboard() {
   const fn = useServerFn(adminDashboard);
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ["admin-dashboard"],
     queryFn: () => fn(),
     staleTime: 30_000,
   });
-
   const stats = [
     {
       label: "Adventures",
       value: data?.total_adventures,
-      sublabel: `${data?.active_adventures ?? 0} active`,
+      detail: `${data?.active_adventures ?? 0} active`,
       icon: Compass,
       to: "/admin/adventures",
     },
     {
       label: "Destinations",
       value: data?.total_destinations,
-      sublabel: `${data?.active_destinations ?? 0} active`,
+      detail: `${data?.active_destinations ?? 0} active`,
       icon: MapPin,
       to: "/admin/content/destinations",
     },
     {
-      label: "Lodges",
+      label: "Partner lodges",
       value: data?.total_lodges,
-      sublabel: `${data?.active_lodges ?? 0} active`,
+      detail: `${data?.active_lodges ?? 0} active`,
       icon: Building,
       to: "/admin/content/lodges",
     },
     {
-      label: "Journal Articles",
+      label: "Journal articles",
       value: data?.total_journal,
-      sublabel: `${data?.draft_articles ?? 0} drafts`,
+      detail: `${data?.draft_articles ?? 0} drafts`,
       icon: FileText,
       to: "/admin/journal",
     },
     {
       label: "Testimonials",
       value: data?.total_testimonials,
-      sublabel: "Guest reviews",
+      detail: "Guest reviews",
       icon: Star,
       to: "/admin/content/testimonials",
     },
     {
       label: "Enquiries",
       value: data?.enquiries,
-      sublabel: `${data?.unhandled_enquiries ?? 0} unanswered`,
+      detail: `${data?.unhandled_enquiries ?? 0} unanswered`,
       icon: MessageSquare,
       to: "/admin/enquiries",
-      highlight: (data?.unhandled_enquiries ?? 0) > 0,
     },
     {
       label: "Subscribers",
       value: data?.subscribers,
-      sublabel: "Newsletter list",
+      detail: "Newsletter list",
       icon: Mail,
       to: "/admin/subscribers",
     },
   ];
-
-  const quickActions = [
+  const content = [
+    ...stats.slice(0, 5),
     {
-      label: "New Adventure",
-      description: "Create a signature itinerary",
-      to: "/admin/adventures",
-      icon: Compass,
-      accent: true,
-    },
-    {
-      label: "New Destination",
-      description: "Add a country or regional guide",
-      to: "/admin/content/destinations",
-      icon: MapPin,
-    },
-    {
-      label: "New Lodge",
-      description: "Curate a partner camp or lodge",
-      to: "/admin/content/lodges",
-      icon: Building,
-    },
-    {
-      label: "New Article",
-      description: "Write and publish a story",
-      to: "/admin/journal",
-      icon: FileText,
-    },
-    {
-      label: "New Testimonial",
-      description: "Add guest feedback and rating",
-      to: "/admin/content/testimonials",
-      icon: Star,
+      label: "FAQs",
+      value: data?.total_faqs,
+      detail: "Help & answers",
+      icon: HelpCircle,
+      to: "/admin/content/faqs",
     },
   ];
-
-  const contentOverview = [
-    { label: "Adventures", count: data?.total_adventures, to: "/admin/adventures", icon: Compass },
-    { label: "Destinations", count: data?.total_destinations, to: "/admin/content/destinations", icon: MapPin },
-    { label: "Lodges", count: data?.total_lodges, to: "/admin/content/lodges", icon: Building },
-    { label: "Journal", count: data?.total_journal, to: "/admin/journal", icon: FileText },
-    { label: "Testimonials", count: data?.total_testimonials, to: "/admin/content/testimonials", icon: Star },
-    { label: "FAQs", count: data?.total_faqs, to: "/admin/content/faqs", icon: HelpCircle },
-  ];
-
-  const attentionItems = data?.needsAttention ?? [];
-
+  const attention = data?.needsAttention ?? [];
   return (
-    <div className="space-y-6 w-full max-w-[1700px] xl:max-w-[1800px] mx-auto">
-      {/* Welcome Banner */}
-      <section className="bg-admin-panel border border-admin-panel-border p-6 md:p-7 rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.04)] relative overflow-hidden">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between relative z-10">
-          <div>
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-admin-accent/15 text-admin-accent text-[11px] font-semibold tracking-wider uppercase mb-2">
-              <Sparkles className="w-3.5 h-3.5" /> CMS Command Centre
-            </div>
-            <h1 className="font-serif text-2xl md:text-3xl text-foreground font-medium">Welcome to Baobab Admin</h1>
-            <p className="text-[13px] text-foreground/65 mt-1 max-w-2xl">
-              Manage your journeys, destinations, journal and website content from one place.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Link
-              to="/admin/adventures"
-              className="inline-flex items-center gap-2 bg-admin-accent text-admin-accent-fg text-[13px] font-medium px-4 py-2 rounded shadow-xs hover:opacity-90 transition-opacity"
-            >
-              <Plus className="w-4 h-4" /> New Adventure
-            </Link>
-            <Link
-              to="/admin/journal"
-              className="inline-flex items-center gap-2 border border-admin-panel-border bg-admin-canvas text-foreground text-[13px] font-medium px-3.5 py-2 rounded hover:bg-admin-menu-hover/20 transition-colors"
-            >
-              <FileText className="w-4 h-4 text-admin-accent" /> New Article
-            </Link>
-          </div>
+    <div className="mx-auto w-full max-w-[1800px] space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="mb-1 text-sm text-muted-foreground">The Baobab Collective</p>
+          <h1 className="text-3xl font-semibold">Dashboard</h1>
         </div>
-      </section>
-
-      {/* At a Glance */}
-      <section>
-        <h2 className="text-[11px] font-semibold tracking-[0.24em] uppercase text-foreground/60 mb-3 px-1">
-          At a Glance
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-          {stats.map((s) => {
-            const Icon = s.icon;
-            return (
-              <Link
-                key={s.label}
-                to={s.to as any}
-                className={`group flex flex-col justify-between p-4 rounded-lg border bg-admin-panel transition-all hover:shadow-md hover:border-admin-accent/50 ${
-                  s.highlight ? "border-warning/40 bg-warning/5 ring-1 ring-warning/20" : "border-admin-panel-border"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <span className="h-8 w-8 rounded bg-admin-canvas text-admin-accent flex items-center justify-center group-hover:bg-admin-accent group-hover:text-admin-accent-fg transition-colors">
-                    <Icon className="w-4 h-4" strokeWidth={1.8} />
-                  </span>
-                  {s.highlight && <span className="inline-block w-2 h-2 rounded-full bg-warning animate-pulse" />}
-                </div>
-                <div>
-                  {isLoading || s.value === undefined ? (
-                    <Skeleton className="h-7 w-12 mb-1" />
-                  ) : (
-                    <p className="text-2xl font-serif font-semibold text-foreground leading-none">{s.value}</p>
-                  )}
-                  <p className="text-[12px] font-medium text-foreground/80 mt-1 truncate">{s.label}</p>
-                  <p className="text-[10px] text-foreground/50 truncate mt-0.5">{s.sublabel}</p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Main Grid: Needs Attention & Quick Actions, Recent Activity & Content Overview */}
-      <div className="grid gap-6 lg:grid-cols-12 items-start">
-        {/* Left Column (7 cols) */}
-        <div className="space-y-6 lg:col-span-7">
-          {/* Needs Attention Panel */}
-          <Panel
-            title="Needs Attention"
-            subtitle="Actionable items and content completeness"
-            action={
-              attentionItems.length > 0 ? (
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-warning/15 text-warning-foreground font-semibold">
-                  {attentionItems.length} {attentionItems.length === 1 ? "item" : "items"}
-                </span>
-              ) : null
-            }
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Refresh dashboard"
+            title="Refresh dashboard"
+            disabled={isFetching}
+            onClick={() => void refetch()}
           >
-            {isLoading ? (
-              <div className="p-4 space-y-3">
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-12 w-full" />
-              </div>
-            ) : attentionItems.length === 0 ? (
-              <div className="p-6 text-center text-foreground/70 flex flex-col items-center justify-center">
-                <div className="w-10 h-10 rounded-full bg-success/10 text-success flex items-center justify-center mb-2">
-                  <CheckCircle2 className="w-5 h-5" />
-                </div>
-                <p className="text-sm font-medium text-foreground">Everything is up to date.</p>
-                <p className="text-xs text-foreground/50 mt-0.5">
-                  No unhandled enquiries, unpublished drafts or missing assets found.
-                </p>
-              </div>
-            ) : (
-              <ul className="divide-y divide-admin-panel-border">
-                {attentionItems.map((item) => (
-                  <li
-                    key={item.id}
-                    className="p-4 flex items-center justify-between gap-3 hover:bg-admin-canvas/50 transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span
-                        className={`w-7 h-7 rounded flex items-center justify-center shrink-0 ${
-                          item.tone === "rose"
-                            ? "bg-destructive/15 text-destructive"
-                            : item.tone === "blue"
-                              ? "bg-savannah/15 text-savannah"
-                              : "bg-warning/15 text-warning"
-                        }`}
-                      >
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                      </span>
-                      <p className="text-[13px] text-foreground font-medium truncate">{item.label}</p>
-                    </div>
-                    <Link
-                      to={item.to as any}
-                      className="inline-flex items-center gap-1 text-[12px] font-medium text-admin-accent hover:underline shrink-0"
-                    >
-                      {item.actionText} <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-
-          {/* Recent Activity Panel */}
-          <Panel
-            title="Recent Activity"
-            subtitle="Real-time timeline across website and admin operations"
-            action={
-              <Link to="/admin/enquiries" className="text-[12px] text-admin-accent hover:underline">
-                View enquiries
-              </Link>
-            }
-          >
-            <ul className="divide-y divide-admin-panel-border">
-              {isLoading ? (
-                Array.from({ length: 4 }).map((_, i) => (
-                  <li key={i} className="px-5 py-3.5 flex items-center gap-3">
-                    <Skeleton className="h-8 w-8 rounded" />
-                    <div className="flex-1 space-y-1.5">
-                      <Skeleton className="h-3 w-1/3" />
-                      <Skeleton className="h-3 w-2/3" />
-                    </div>
-                    <Skeleton className="h-3 w-12" />
-                  </li>
-                ))
-              ) : (data?.activity ?? []).length === 0 ? (
-                <li className="px-5 py-10 text-center text-[13px] text-foreground/60">
-                  No recent activity recorded yet.
-                </li>
-              ) : (
-                (data?.activity ?? []).map((a: any, i: number) => {
-                  const Icon =
-                    a.kind === "enquiry"
-                      ? MessageSquare
-                      : a.kind === "journal"
-                        ? FileText
-                        : a.kind === "adventure"
-                          ? Compass
-                          : a.kind === "destination"
-                            ? MapPin
-                            : a.kind === "subscriber"
-                              ? Mail
-                              : Users;
-
-                  return (
-                    <li
-                      key={i}
-                      className="px-5 py-3.5 flex items-center gap-3.5 hover:bg-admin-canvas/50 transition-colors"
-                    >
-                      <span className="h-8 w-8 rounded bg-admin-canvas text-admin-accent flex items-center justify-center shrink-0 border border-admin-panel-border/50">
-                        <Icon className="w-4 h-4" strokeWidth={1.8} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-medium text-foreground truncate">{a.title}</p>
-                        <p className="text-[11px] text-foreground/55 truncate mt-0.5">{a.subtitle}</p>
-                      </div>
-                      <span className="text-[11px] text-foreground/45 shrink-0 font-mono">{formatRelative(a.at)}</span>
-                    </li>
-                  );
-                })
-              )}
-            </ul>
-          </Panel>
-        </div>
-
-        {/* Right Column (5 cols) */}
-        <div className="space-y-6 lg:col-span-5">
-          {/* Quick Actions */}
-          <Panel title="Quick Actions" subtitle="Create new content in one click">
-            <div className="p-3 space-y-1.5">
-              {quickActions.map((action) => {
-                const Icon = action.icon;
-                return (
-                  <Link
-                    key={action.label}
-                    to={action.to as any}
-                    className={`group flex items-center gap-3 p-2.5 rounded transition-all hover:bg-admin-canvas ${
-                      action.accent ? "bg-admin-accent/5 border border-admin-accent/20" : ""
-                    }`}
-                  >
-                    <span
-                      className={`h-8 w-8 rounded flex items-center justify-center shrink-0 transition-colors ${
-                        action.accent
-                          ? "bg-admin-accent text-admin-accent-fg"
-                          : "bg-admin-canvas text-admin-accent group-hover:bg-admin-accent group-hover:text-admin-accent-fg"
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" strokeWidth={1.8} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-medium text-foreground leading-snug">+ {action.label}</p>
-                      <p className="text-[11px] text-foreground/50 truncate">{action.description}</p>
-                    </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-foreground/30 group-hover:text-admin-accent transition-colors shrink-0" />
-                  </Link>
-                );
-              })}
-            </div>
-          </Panel>
-
-          {/* Content Overview */}
-          <Panel title="Content Overview" subtitle="Total repeatable catalog items">
-            <div className="divide-y divide-admin-panel-border">
-              {contentOverview.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.label}
-                    to={item.to as any}
-                    className="group flex items-center justify-between px-5 py-3 hover:bg-admin-canvas/60 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Icon className="w-4 h-4 text-admin-menu-muted group-hover:text-admin-accent transition-colors" />
-                      <span className="text-[13px] text-foreground font-medium">{item.label}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {isLoading || item.count === undefined ? (
-                        <Skeleton className="h-4 w-6" />
-                      ) : (
-                        <span className="text-[12px] font-mono font-semibold px-2 py-0.5 rounded bg-admin-canvas text-foreground/80 border border-admin-panel-border">
-                          {item.count}
-                        </span>
-                      )}
-                      <ArrowRight className="w-3.5 h-3.5 text-foreground/30 group-hover:text-admin-accent transition-colors" />
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </Panel>
+            <RefreshCw className={isFetching ? "animate-spin" : ""} />
+          </Button>
+          <Button asChild>
+            <Link to="/admin/adventures">
+              <Plus />
+              New adventure
+            </Link>
+          </Button>
         </div>
       </div>
+      {isError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm"
+        >
+          <span>Dashboard numbers could not be loaded.</span>
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            Retry
+          </Button>
+        </div>
+      )}
+      <Tabs defaultValue="overview" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="content">Content</TabsTrigger>
+        </TabsList>
+        <TabsContent value="overview" className="space-y-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7">
+            {stats.map((stat) => (
+              <Card key={stat.label} className="rounded-lg shadow-none">
+                <CardHeader className="flex-row items-center justify-between space-y-0 p-4 pb-3">
+                  <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+                  <stat.icon className="size-4 shrink-0 text-muted-foreground" />
+                </CardHeader>
+                <CardContent className="p-4 pt-0">
+                  {isLoading ? (
+                    <Skeleton className="mb-2 h-8 w-12" />
+                  ) : (
+                    <p className="text-3xl font-semibold tabular-nums">{stat.value ?? "—"}</p>
+                  )}
+                  <Button
+                    asChild
+                    variant="link"
+                    className="mt-1 h-auto justify-start p-0 text-xs text-muted-foreground"
+                  >
+                    <Link to={stat.to as any}>
+                      {stat.detail}
+                      <ArrowUpRight className="size-3" />
+                    </Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+            <section className="min-w-0">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">Recent activity</h2>
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to="/admin/enquiries">
+                    View enquiries
+                    <ArrowUpRight />
+                  </Link>
+                </Button>
+              </div>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Activity</TableHead>
+                    <TableHead className="text-right">When</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading ? (
+                    Array.from({ length: 5 }, (_, i) => (
+                      <TableRow key={i}>
+                        <TableCell>
+                          <Skeleton className="h-10 w-full" />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className="ml-auto h-4 w-12" />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (data?.activity ?? []).length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={2} className="py-12 text-center text-muted-foreground">
+                        No recent activity.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    (data?.activity ?? []).map((activity, i) => {
+                      const Icon =
+                        activity.kind === "enquiry"
+                          ? MessageSquare
+                          : activity.kind === "journal"
+                            ? FileText
+                            : activity.kind === "adventure"
+                              ? Compass
+                              : activity.kind === "destination"
+                                ? MapPin
+                                : activity.kind === "subscriber"
+                                  ? Mail
+                                  : Users;
+                      return (
+                        <TableRow key={i}>
+                          <TableCell className="py-4">
+                            <div className="flex items-center gap-3">
+                              <span className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-background">
+                                <Icon className="size-4 text-muted-foreground" />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="break-words font-medium">{activity.title}</p>
+                                <p className="mt-0.5 break-words text-xs text-muted-foreground">
+                                  {activity.subtitle}
+                                </p>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-right text-xs text-muted-foreground">
+                            {formatRelative(activity.at)}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </section>
+            <div className="space-y-6">
+              <section>
+                <div className="mb-4 flex items-center gap-2">
+                  <h2 className="text-lg font-semibold">Needs attention</h2>
+                  {attention.length > 0 && <Badge variant="secondary">{attention.length}</Badge>}
+                </div>
+                {isLoading ? (
+                  <Skeleton className="h-24 w-full" />
+                ) : attention.length === 0 ? (
+                  <div className="flex items-center gap-3 border-y py-5">
+                    <CheckCircle2 className="size-5 text-success" />
+                    <div>
+                      <p className="text-sm font-medium">Everything is up to date</p>
+                      <p className="mt-1 text-xs text-muted-foreground">No outstanding items.</p>
+                    </div>
+                  </div>
+                ) : (
+                  <ul className="divide-y border-y">
+                    {attention.map((item) => (
+                      <li key={item.id} className="flex items-center gap-3 py-3">
+                        <AlertTriangle className="size-4 shrink-0 text-warning" />
+                        <span className="min-w-0 flex-1 text-sm">{item.label}</span>
+                        <Button asChild size="sm" variant="ghost">
+                          <Link to={item.to as any}>
+                            {item.actionText}
+                            <ArrowUpRight />
+                          </Link>
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+              <section>
+                <h2 className="mb-4 text-lg font-semibold">Quick actions</h2>
+                <div className="grid gap-2">
+                  {content.slice(0, 5).map((item) => (
+                    <Button
+                      key={item.label}
+                      asChild
+                      variant="outline"
+                      className="h-11 justify-start bg-background"
+                    >
+                      <Link to={item.to as any}>
+                        <item.icon className="text-muted-foreground" />
+                        <span className="flex-1">{item.label}</span>
+                        <ArrowUpRight className="text-muted-foreground" />
+                      </Link>
+                    </Button>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        </TabsContent>
+        <TabsContent value="content">
+          <section>
+            <h2 className="mb-4 text-lg font-semibold">Content overview</h2>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Collection</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Items</TableHead>
+                  <TableHead className="text-right">Manage</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {content.map((item) => (
+                  <TableRow key={item.label}>
+                    <TableCell className="font-medium">
+                      <span className="flex items-center gap-2">
+                        <item.icon className="size-4 text-muted-foreground" />
+                        {item.label}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{item.detail}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {isLoading ? "…" : (item.value ?? "—")}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button asChild variant="ghost" size="icon">
+                        <Link to={item.to as any} aria-label={`Manage ${item.label}`}>
+                          <ArrowUpRight />
+                        </Link>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </section>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
