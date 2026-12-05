@@ -45,6 +45,7 @@ export const Route = createFileRoute("/")({
           "Private Kenya safari journeys designed with care, context and deep local knowledge. Walking safaris, wildlife, beach escapes and cultural encounters — all personally curated.",
       },
       { property: "og:title", content: "The Baobab Collective — Private Kenya Safaris" },
+      { property: "og:type", content: "website" },
       {
         property: "og:description",
         content: "Bespoke wild adventures across Kenya — crafted personally by the Baobab Collective.",

@@ -20,13 +20,13 @@ export function TrustStrip({ content }: { content?: TrustContent | null } = {}) 
   return (
     <section aria-label="Trust and expertise" className="bg-cream/70 border-y border-foreground/10 py-6 md:py-8">
       <div className="max-w-[1920px] mx-auto px-5 sm:px-8 lg:px-12 xl:px-16">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 lg:divide-x lg:divide-border">
           {items.map((item, idx) => {
             const Icon = item.icon;
             return (
               <div
                 key={idx}
-                className="flex items-start sm:items-center gap-3.5 sm:gap-4 group transition-transform duration-300 hover:translate-y-[-2px]"
+                className="flex items-start sm:items-center gap-3.5 sm:gap-4 lg:pl-6 first:pl-0 group transition-transform duration-300 hover:translate-y-[-2px]"
               >
                 <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-forest/[0.08] text-forest grid place-items-center shrink-0 border border-forest/10 group-hover:bg-forest group-hover:text-forest-foreground transition-colors duration-300">
                   <Icon

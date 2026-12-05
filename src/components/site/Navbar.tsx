@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { Menu, X, ChevronDown, Search, LogOut, Settings, Zap } from "lucide-react";
+import { Menu, X, ChevronDown, Search, LogOut, Settings, Zap, ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -115,7 +116,7 @@ export function Navbar() {
   const overlay = !!menu.transparentOverHero;
 
   const linkBaseStyles =
-    "relative text-[15px] tracking-[0.22em] uppercase font-semibold px-1 transition-colors duration-200 after:absolute after:-bottom-2 after:left-1/2 after:-translate-x-1/2 after:h-px after:w-0 after:bg-gold after:transition-all after:duration-200 hover:after:w-[80%]";
+    "relative whitespace-nowrap rounded-sm text-[14px] tracking-normal font-medium px-1 py-2 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-gold after:transition-all after:duration-200 hover:after:w-full";
   const linkColor = overlay ? "text-cream/85 hover:text-cream" : "text-foreground/80 hover:text-foreground";
   const activeLinkColor = overlay ? "text-cream" : "text-foreground";
 
@@ -124,7 +125,7 @@ export function Navbar() {
       <div className="relative z-[40] bg-forest text-forest-foreground px-4 sm:px-6 lg:px-10">
         <div className="mx-auto flex max-w-[1840px] flex-wrap items-center justify-center gap-x-6 gap-y-1 py-1.5 sm:grid sm:grid-cols-[1fr_auto_1fr]">
           <span className="hidden sm:block" aria-hidden="true" />
-          <span className="text-center text-[10px] tracking-[0.3em] uppercase font-medium">
+          <span className="hidden sm:block text-center text-[10px] tracking-normal font-medium">
             {menu.topBarEnabled ? menu.topBarText : ""}
           </span>
           <div className="flex justify-end">
@@ -139,7 +140,7 @@ export function Navbar() {
       {overlay && topBar}
       <header
         ref={headerRef}
-        className={`${overlay ? "absolute inset-x-0 z-[70]" : "sticky top-0 z-50"} transition-all duration-300`}
+        className={`site-header ${overlay ? "absolute inset-x-0 z-[70]" : "sticky top-0 z-50"} transition-all duration-300`}
       >
         {!overlay && topBar}
 
@@ -148,11 +149,11 @@ export function Navbar() {
             overlay ? "bg-transparent" : "bg-background border-b border-border/40"
           } ${scrolled && !overlay ? "shadow-sm" : ""} transition-all duration-300`}
         >
-          <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 py-2 flex items-center gap-4 lg:gap-6">
+          <div className="max-w-[1920px] mx-auto px-5 sm:px-8 lg:px-12 py-3 flex items-center gap-3 lg:gap-6">
             {/* Logo */}
             <Link
               to="/"
-              className="group relative shrink-0 flex items-center h-14 sm:h-16 lg:h-20 w-14 sm:w-16 lg:w-24 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 transition-transform duration-300"
+              className="group relative shrink-0 flex items-center h-16 sm:h-20 lg:h-24 w-20 sm:w-24 lg:w-28 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 transition-transform duration-300"
               aria-label="The Baobab Collective home"
             >
               {logoUrl ? (
@@ -173,7 +174,7 @@ export function Navbar() {
             </Link>
 
             {/* Desktop Navigation */}
-            <nav aria-label="Primary" className="hidden lg:flex flex-1 items-center justify-center gap-6 xl:gap-8">
+            <nav aria-label="Primary" className="hidden lg:flex flex-1 items-center justify-center gap-4 xl:gap-8">
               {primaryItems.map((item, i) => {
                 const isActive = isRouteActive(item.to, location.pathname);
                 const hasChildren = item.children && item.children.length > 0;
@@ -237,7 +238,8 @@ export function Navbar() {
                     }
                   }}
                 >
-                  <button
+                  <Button
+                    variant="ghost"
                     type="button"
                     onMouseEnter={() => setMoreOpen(true)}
                     onFocus={() => setMoreOpen(true)}
@@ -253,7 +255,7 @@ export function Navbar() {
                       style={{ transform: moreOpen ? "rotate(180deg)" : "rotate(0deg)" }}
                       aria-hidden="true"
                     />
-                  </button>
+                  </Button>
                   {moreOpen && (
                     <div className="absolute right-0 top-full pt-3" role="menu">
                       <div className="bg-background border border-border shadow-lg py-2 min-w-[220px]">
@@ -277,52 +279,63 @@ export function Navbar() {
 
             {/* Right side actions */}
             <div className="hidden lg:flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                aria-label="Search"
-                className="p-2 text-foreground/70 hover:text-foreground transition-colors rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
-              >
-                <Search className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              </button>
+              <Button asChild variant="ghost" size="icon" className={`h-10 w-10 ${linkColor}`}>
+                <Link to="/adventures" aria-label="Browse adventures" title="Browse adventures">
+                  <Search className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+              </Button>
 
               {isAdmin ? (
                 <AdminMenu adminMenuOpen={adminMenuOpen} setAdminMenuOpen={setAdminMenuOpen} signOut={signOut} />
               ) : null}
 
               {menu.ctaTo ? (
-                <Link
-                  to={menu.ctaTo as any}
-                  className="inline-flex items-center justify-center rounded-full bg-gold text-gold-foreground uppercase tracking-[0.2em] text-[13px] px-6 py-2.5 hover:bg-gold/90 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
-                >
-                  {menu.ctaLabel}
-                </Link>
+                <Button asChild variant="safari" className="h-11 rounded-md px-5 text-[13px]">
+                  <Link to={menu.ctaTo as any}>{menu.ctaLabel}<ArrowUpRight aria-hidden="true" /></Link>
+                </Button>
               ) : (
                 <EnquireDialog
                   autosaveKey="enquire:navbar"
                   trigger={
-                    <button
+                    <Button
+                      variant="safari"
                       type="button"
                       aria-label={`${menu.ctaLabel} — open enquiry form`}
-                      className="inline-flex items-center justify-center rounded-full bg-gold text-gold-foreground uppercase tracking-[0.2em] text-[13px] px-6 py-2.5 hover:bg-gold/90 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+                      className="h-11 rounded-md px-5 text-[13px]"
                     >
                       {menu.ctaLabel}
-                    </button>
+                      <ArrowUpRight aria-hidden="true" />
+                    </Button>
                   }
                 />
               )}
             </div>
 
+            <div className="ml-auto lg:hidden">
+              {menu.ctaTo ? (
+                <Button asChild variant="safari" className="h-10 px-3 text-xs">
+                  <Link to={menu.ctaTo as any}>{menu.ctaLabel}<ArrowUpRight aria-hidden="true" /></Link>
+                </Button>
+              ) : (
+                <EnquireDialog autosaveKey="enquire:navbar" trigger={
+                  <Button variant="safari" className="h-10 px-3 text-xs" aria-label={`${menu.ctaLabel} — open enquiry form`}>
+                    {menu.ctaLabel}<ArrowUpRight aria-hidden="true" />
+                  </Button>
+                } />
+              )}
+            </div>
             {/* Mobile menu button */}
-            <button
+            <Button
+              variant="ghost"
               type="button"
-              className="lg:hidden p-2.5 ml-auto rounded-sm min-h-[44px] min-w-[44px] flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+              className={`lg:hidden h-11 w-11 shrink-0 p-2.5 ${linkColor}`}
               onClick={() => setOpen((o) => !o)}
               aria-label={open ? "Close menu" : "Open menu"}
               aria-expanded={open}
               aria-controls="mobile-nav"
             >
               {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-            </button>
+            </Button>
           </div>
 
           {/* Mobile Navigation */}

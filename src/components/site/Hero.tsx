@@ -10,6 +10,7 @@ import { usePreviewMerge } from "@/lib/preview-overrides";
 import { getAdventuresPage } from "@/lib/adventures.functions";
 import { useMenuConfig } from "@/hooks/useMenuConfig";
 import { SiteImage } from "@/components/site/SiteImage";
+import { Button } from "@/components/ui/button";
 
 type HeroContent = Partial<typeof PAGE_DEFAULTS.home>;
 
@@ -45,7 +46,7 @@ export function Hero({ content }: { content?: HeroContent | null } = {}) {
   const overlayNavSpacer = overlay ? "pt-24 sm:pt-28 md:pt-32 lg:pt-36" : "";
 
   return (
-    <section className={`relative w-full ${overlay ? "-mt-px" : ""}`}>
+    <section className={`site-hero relative w-full ${overlay ? "-mt-px" : ""}`}>
       {/* Full-bleed hero panel — no outer padding, no rounding, edge-to-edge on all breakpoints */}
       <div
         className={`relative overflow-hidden w-full ${
@@ -76,73 +77,53 @@ export function Hero({ content }: { content?: HeroContent | null } = {}) {
           />
         )}
 
-        {/* Decorative dotted flight paths */}
-        <svg
-          className="pointer-events-none absolute inset-0 w-full h-full opacity-30"
-          viewBox="0 0 1200 700"
-          fill="none"
-          preserveAspectRatio="none"
-          aria-hidden
-        >
-          <circle cx="850" cy="360" r="240" stroke="currentColor" strokeOpacity="0.25" strokeDasharray="2 6" />
-          <circle cx="850" cy="360" r="320" stroke="currentColor" strokeOpacity="0.2" strokeDasharray="2 6" />
-          <path
-            d="M 480 220 C 620 140, 760 280, 900 260 S 1140 380, 1060 460"
-            stroke="currentColor"
-            strokeOpacity="0.6"
-            strokeDasharray="4 8"
-            strokeLinecap="round"
-          />
-        </svg>
-
         <div
-          className={`relative grid gap-8 lg:gap-10 px-5 sm:px-8 md:px-12 lg:px-16 xl:px-24 2xl:px-32 ${overlayNavSpacer} pt-10 sm:pt-14 md:pt-20 pb-10 sm:pb-14 md:pb-20 ${
+          className={`relative grid gap-8 lg:gap-10 px-6 sm:px-10 lg:px-16 xl:px-24 ${overlayNavSpacer} pt-8 sm:pt-10 md:pt-12 pb-8 sm:pb-10 md:pb-12 ${
             asBackground ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]"
           }`}
         >
           {/* LEFT — copy */}
           <div
-            className={`max-w-2xl animate-fade-up ${
-              asBackground ? "min-h-[420px] sm:min-h-[500px] md:min-h-[660px] flex flex-col justify-center py-8" : ""
+            className={`max-w-3xl animate-fade-up ${
+              asBackground ? "site-hero-copy flex flex-col justify-center py-8" : ""
             }`}
-            style={asBackground ? { textShadow: "0 2px 24px rgba(0,0,0,0.55), 0 1px 3px rgba(0,0,0,0.4)" } : undefined}
           >
-            <p className="text-[11px] tracking-[0.38em] uppercase text-cream/85 mb-5">The Baobab Collective</p>
+            <p className="text-[11px] tracking-normal uppercase text-cream/85 mb-5 flex items-center gap-3"><span className="h-px w-8 bg-gold" aria-hidden="true" />The Baobab Collective</p>
 
-            <h1 className="font-serif text-4xl sm:text-5xl md:text-7xl lg:text-8xl leading-[0.9] tracking-wide text-cream max-w-4xl">
+            <h1 className="font-serif text-[44px] sm:text-[60px] md:text-[72px] lg:text-[80px] leading-[1.02] tracking-normal text-cream max-w-3xl">
               <span className="block">{c.hero_title_line1}</span>
               <span className="block text-gold">{c.hero_title_line2}</span>
             </h1>
 
-            <p className="mt-6 md:mt-7 text-cream/90 text-base sm:text-lg md:text-xl leading-relaxed max-w-xl">
+            <p className="mt-6 text-cream/90 text-base sm:text-lg leading-relaxed max-w-lg">
               {c.hero_subtitle}
             </p>
 
             <div className="mt-7 md:mt-9 flex flex-wrap items-center gap-3 md:gap-4">
-              <Link
-                to="/adventures"
-                className="group inline-flex items-center gap-3 rounded-full bg-gold text-gold-foreground uppercase tracking-[0.2em] text-[11px] px-6 sm:px-7 md:px-8 py-3.5 sm:py-3.5 md:py-4 hover:bg-gold/90 transition-colors shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-forest"
-              >
+              <Button asChild variant="safari" className="group h-12 px-6 text-xs tracking-normal">
+              <Link to="/adventures">
                 {c.hero_cta_secondary}
                 <ArrowRight
                   className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1"
                   aria-hidden="true"
                 />
               </Link>
+              </Button>
               <EnquireDialog
                 sourceUrl="/"
                 autosaveKey="enquire-home-hero"
                 trigger={
-                  <button
+                  <Button
+                    variant="safariOutline"
                     type="button"
-                    className="group inline-flex items-center gap-3 rounded-full border border-cream/60 text-cream uppercase tracking-[0.2em] text-[11px] px-6 sm:px-7 md:px-8 py-3.5 sm:py-3.5 md:py-4 hover:border-gold hover:text-gold transition-colors backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-forest"
+                    className="group h-12 px-6 text-xs tracking-normal backdrop-blur-sm"
                   >
                     {c.hero_cta_primary}
                     <ArrowRight
                       className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1"
                       aria-hidden="true"
                     />
-                  </button>
+                  </Button>
                 }
               />
             </div>

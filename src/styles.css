@@ -126,6 +126,7 @@
    ============================================================ */
 :root {
   --radius: 0.5rem;
+  --hero-text-shadow: 0 2px 20px color-mix(in srgb, var(--forest-dark) 45%, transparent);
   --trustpilot: #00b67a;
 
   /* ── Raw palette tokens ── */
@@ -411,7 +412,7 @@
   h5 {
     font-family: var(--font-serif);
     font-weight: 400;
-    letter-spacing: 0.01em;
+    letter-spacing: 0;
   }
   html {
     scroll-behavior: smooth;
@@ -421,6 +422,37 @@
 }
 
 /* Rich-text font-size classes (set from the editor's size picker) */
+.site-hero-copy {
+  min-height: min(630px, 68svh);
+  text-shadow: var(--hero-text-shadow);
+}
+.site-header [role="menu"] > div {
+  border-radius: var(--radius);
+  padding-block: 10px;
+}
+.site-header [role="menuitem"],
+.site-header #mobile-nav :is(a, button) {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.site-header #mobile-nav {
+  padding: 22px 24px;
+  box-shadow: 0 18px 30px -20px color-mix(in srgb, var(--forest-dark) 25%, transparent);
+}
+.site-header ~ main :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+.site-header ~ main p {
+  text-wrap: pretty;
+}
+@media (max-width: 639px) {
+  .site-hero-copy {
+    min-height: min(540px, 65svh);
+  }
+}
+
 .rt-size-xs {
   font-size: 0.8em;
 }

@@ -100,7 +100,7 @@ export function FindYourJourney({ content }: { content?: FindJourneyContent | nu
               <Link
                 key={idx}
                 to={style.to as any}
-                className="group relative flex flex-col justify-end overflow-hidden rounded-xl border border-border/80 bg-forest min-h-[380px] sm:min-h-[420px] p-6 sm:p-8 transition-all duration-500 hover:shadow-luxury-hover hover:border-gold/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                className="group relative flex flex-col justify-end overflow-hidden rounded-md border border-border/80 bg-forest aspect-[4/5] min-h-[360px] p-6 sm:p-8 transition-all duration-500 hover:shadow-luxury-hover hover:border-gold/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
               >
                 {/* Background Image */}
                 <SiteImage

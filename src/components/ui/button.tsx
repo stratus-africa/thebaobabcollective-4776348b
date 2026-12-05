@@ -10,6 +10,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground shadow hover:bg-primary/90",
+        safari: "bg-gold text-gold-foreground hover:bg-gold/90 focus-visible:ring-gold",
+        safariOutline: "border border-cream/60 bg-transparent text-cream hover:bg-cream/10 focus-visible:ring-gold",
         destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
         outline:
           "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",

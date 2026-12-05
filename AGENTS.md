@@ -8,3 +8,4 @@
 - `Footer` loads its own saved content with the `["page-content", "footer"]` query when no `content` prop is passed; pages render `<Footer />` bare.
 - Trustpilot fields live in the footer page content but are edited only in Settings → Trustpilot through `saveTrustpilotSettings`, which patches the live content and any pending footer draft (`src/lib/trustpilot.ts`).
 - Header Trustpilot branding shares the footer content query and saved profile URL so Settings controls both displays without duplicate requests or settings.
+- Public CTAs use the shared Button safari variants; public layout refinements are scoped to `.site-header` and `.site-hero` to avoid changing the admin theme.
