@@ -20,7 +20,7 @@ export function PrivateTravelList() {
                 {r.destinations ?? "—"} · {r.travel_dates ?? "—"} · {r.party_size ?? "—"} guests · {r.budget_usd ?? "—"}
               </p>
             </div>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-foreground/50">
+            <p className="text-xs capitalize text-foreground/50">
               {new Date(r.created_at).toLocaleDateString()}
             </p>
           </div>
@@ -29,7 +29,7 @@ export function PrivateTravelList() {
               {r.interests.map((i) => (
                 <span
                   key={i}
-                  className="text-[11px] tracking-wider uppercase border border-border px-2 py-1 rounded-md text-foreground/60"
+                  className="text-xs capitalize border border-border px-2 py-1 rounded-md text-foreground/60"
                 >
                   {i}
                 </span>

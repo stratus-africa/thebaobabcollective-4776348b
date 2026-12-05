@@ -777,7 +777,7 @@ export const SCHEMAS: Record<PageKey, { title: string; description: string; prev
   footer: {
     title: "Footer",
     description:
-      "Newsletter copy, contact heading, copyright line, and social media icons. Footer columns are managed under Menu & Navigation.",
+      "Newsletter copy, contact heading, copyright line, and social media icons. Footer columns are managed under Menu & Navigation; the Trustpilot rating is under Settings → Trustpilot.",
     preview: "/",
     fields: [
       { name: "contact_heading", label: "Contact Column Heading", type: "text" },
@@ -790,10 +790,6 @@ export const SCHEMAS: Record<PageKey, { title: string; description: string; prev
       { name: "linkedin_url", label: "LinkedIn URL (blank to hide icon)", type: "text" },
       { name: "twitter_url", label: "X / Twitter URL (blank to hide icon)", type: "text" },
       { name: "youtube_url", label: "YouTube URL (blank to hide icon)", type: "text" },
-      { name: "trustpilot_url", label: "Trustpilot profile URL (blank to hide badge)", type: "text" },
-      { name: "trustpilot_score", label: "Trustpilot score (e.g. 4.9)", type: "text" },
-      { name: "trustpilot_label", label: "Trustpilot rating word (e.g. Excellent)", type: "text" },
-      { name: "trustpilot_reviews", label: "Trustpilot review count (optional)", type: "text" },
     ],
   },
   not_found: {
@@ -928,10 +924,10 @@ export function PageEditor({ pageKey: page, fieldFilter }: { pageKey: PageKey; f
     <div>
       <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
         <div>
-          <h1 className="font-serif text-2xl md:text-3xl">{schema.title}</h1>
+          <h1 className="font-semibold text-xl">{schema.title}</h1>
           <p className="text-sm text-foreground/60 mt-1">{schema.description}</p>
           {hasDraft && (
-            <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm bg-warning/15 px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.15em] text-warning">
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm bg-warning/15 px-2 py-1 text-xs font-semibold capitalize text-warning">
               <FileEdit className="w-3 h-3" /> Unpublished draft
             </p>
           )}
@@ -971,7 +967,7 @@ export function PageEditor({ pageKey: page, fieldFilter }: { pageKey: PageKey; f
           <Button
             onClick={() => mPublish.mutate()}
             disabled={busy || isLoading}
-            className="bg-gold text-gold-foreground hover:bg-gold/90"
+            className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             {mPublish.isPending ? (
               <Loader2 className="w-4 h-4 mr-1 animate-spin" />
@@ -1046,7 +1042,7 @@ export function PageEditor({ pageKey: page, fieldFilter }: { pageKey: PageKey; f
               {page === "about_team" && (
                 <div className="bg-background border border-border rounded-lg p-6 space-y-5 h-full">
                   <div>
-                    <h3 className="font-serif text-lg font-semibold">Team Members</h3>
+                    <h3 className="font-semibold text-lg font-semibold">Team Members</h3>
                     <p className="text-xs text-foreground/60 mt-1">Add, edit and reorder team members.</p>
                   </div>
                   <ReorderableGroups
@@ -1089,7 +1085,7 @@ export function PageEditor({ pageKey: page, fieldFilter }: { pageKey: PageKey; f
                 {page === "destinations_index" && visibleFields.some((f) => f.name === "show_map") && (
                   <div className="pt-4 border-t border-border">
                     <div className="mb-3">
-                      <h3 className="font-serif text-base font-bold text-foreground">Interactive Pin Placement Map</h3>
+                      <h3 className="font-semibold text-base font-bold text-foreground">Interactive Pin Placement Map</h3>
                       <p className="text-xs text-foreground/60">
                         Drag and drop pins directly on the map below to position each destination visually across Kenya.
                       </p>
@@ -1352,7 +1348,7 @@ function SortableItem({
   };
   const panelId = `${id}-panel`;
   return (
-    <div ref={setNodeRef} style={style} className="border border-border rounded-lg p-4 bg-cream/30 space-y-3">
+    <div ref={setNodeRef} style={style} className="border border-border rounded-lg p-4 bg-muted/30 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <button
@@ -1370,7 +1366,7 @@ function SortableItem({
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-controls={panelId}
-              className="flex min-w-0 items-center gap-2 text-left font-medium text-sm hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold rounded-md px-1 py-1"
+              className="flex min-w-0 items-center gap-2 text-left font-medium text-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md px-1 py-1"
             >
               <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
               <span className="truncate">{label}</span>
@@ -1444,22 +1440,22 @@ function GroupAccordion({
           />
         );
         return (
-          <div key={g.key} className="border border-border rounded-lg bg-cream/30 overflow-hidden">
+          <div key={g.key} className="border border-border rounded-lg bg-muted/30 overflow-hidden">
             <button
               type="button"
               onClick={() => toggle(g.key)}
               aria-expanded={isOpen}
-              className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-cream/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {arrows ? (
                 <span
-                  className="shrink-0 grid place-items-center h-7 w-10 bg-gold/15 text-gold text-xs font-semibold"
+                  className="shrink-0 grid place-items-center h-7 w-10 bg-primary/15 text-primary text-xs font-semibold"
                   style={{ clipPath: "polygon(0 0, 72% 0, 100% 50%, 72% 100%, 0 100%, 22% 50%)" }}
                 >
                   {g.index}
                 </span>
               ) : (
-                <span className="shrink-0 grid place-items-center h-7 w-7 rounded-lg bg-gold/15 text-gold text-xs font-semibold">
+                <span className="shrink-0 grid place-items-center h-7 w-7 rounded-lg bg-primary/15 text-primary text-xs font-semibold">
                   {g.index}
                 </span>
               )}
@@ -1527,10 +1523,10 @@ function InstagramGallerySelector({
   }
 
   return (
-    <div className="border border-border rounded-lg bg-cream/30 p-4 space-y-3">
+    <div className="border border-border rounded-lg bg-muted/30 p-4 space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
-          <p className="text-[11px] tracking-[0.2em] uppercase text-foreground/60">Instagram Gallery</p>
+          <p className="text-xs capitalize text-foreground/60">Instagram Gallery</p>
           <p className="text-sm text-foreground/80">
             Pick up to {count} photos from your media library. Selection order becomes gallery order — captions stay
             with each photo.
@@ -1542,7 +1538,7 @@ function InstagramGallerySelector({
               Clear all
             </Button>
           )}
-          <Button type="button" onClick={() => setOpen(true)} className="bg-gold text-gold-foreground hover:bg-gold/90">
+          <Button type="button" onClick={() => setOpen(true)} className="bg-primary text-primary-foreground hover:bg-primary/90">
             <Images className="w-4 h-4 mr-1" />
             {currentUrls.length ? "Change gallery" : "Choose photos"}
           </Button>
@@ -1557,7 +1553,7 @@ function InstagramGallerySelector({
               className="relative aspect-square overflow-hidden rounded border border-border bg-background"
             >
               <img src={url} alt={`Gallery photo ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
-              <span className="absolute top-1 left-1 text-[10px] px-1.5 py-0.5 rounded bg-black/60 text-white">
+              <span className="absolute top-1 left-1 text-xs px-1.5 py-0.5 rounded bg-black/60 text-white">
                 {i + 1}
               </span>
             </div>
@@ -1595,7 +1591,7 @@ function AdminDestinationsMapField({
   }, [rawDestinations]);
 
   return (
-    <div className="rounded-xl overflow-hidden border border-border shadow-lg">
+    <div className="rounded-lg overflow-hidden border border-border shadow-lg">
       <KenyaDestinationsMap
         destinations={destinations}
         customPositions={customPositions}
@@ -1627,9 +1623,9 @@ function SeoFieldsCard({
   return (
     <div className="bg-background border border-border rounded-lg p-6 space-y-5 mt-6">
       <div className="flex items-start gap-2">
-        <Globe className="w-4 h-4 text-gold mt-0.5" />
+        <Globe className="w-4 h-4 text-primary mt-0.5" />
         <div>
-          <h3 className="font-serif text-base font-bold text-foreground">Search &amp; Social Preview</h3>
+          <h3 className="font-semibold text-base font-bold text-foreground">Search &amp; Social Preview</h3>
           <p className="text-xs text-foreground/60">
             Overrides the default title, description and share image for this page. Leave blank to use the sitewide
             defaults.
@@ -1645,7 +1641,7 @@ function SeoFieldsCard({
           placeholder="Page title shown in Google results"
           onChange={(e) => setDraft((d) => ({ ...d, seo_title: e.target.value }))}
         />
-        <p className={`mt-1 text-[11px] ${title.length > 60 ? "text-destructive" : "text-foreground/50"}`}>
+        <p className={`mt-1 text-xs ${title.length > 60 ? "text-destructive" : "text-foreground/50"}`}>
           {title.length}/60 characters recommended
         </p>
       </div>
@@ -1659,7 +1655,7 @@ function SeoFieldsCard({
           placeholder="Short summary shown under the title in search results"
           onChange={(e) => setDraft((d) => ({ ...d, seo_description: e.target.value }))}
         />
-        <p className={`mt-1 text-[11px] ${description.length > 160 ? "text-destructive" : "text-foreground/50"}`}>
+        <p className={`mt-1 text-xs ${description.length > 160 ? "text-destructive" : "text-foreground/50"}`}>
           {description.length}/160 characters recommended
         </p>
       </div>
@@ -1718,7 +1714,7 @@ function SectionOrderEditor({
   return (
     <div className="bg-background border border-border rounded-lg p-6 mt-6">
       <div className="mb-4">
-        <h3 className="font-serif text-base font-bold text-foreground">Section Flow</h3>
+        <h3 className="font-semibold text-base font-bold text-foreground">Section Flow</h3>
         <p className="text-xs text-foreground/60">
           Drag sections to change the order they appear on the public Adventures page. Disabled sections stay in the
           list but are hidden from visitors.
@@ -1787,7 +1783,7 @@ function SortableSectionRow({
     >
       <button
         type="button"
-        className="cursor-grab text-foreground/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="cursor-grab text-foreground/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         aria-label={`Reorder ${label}`}
         {...attributes}
         {...listeners}

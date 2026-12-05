@@ -1,3 +1,4 @@
 - [x] Trustpilot rating badge (footer + homepage testimonials, admin settings)
 - [x] Redesign admin navigation and dashboard with shadcn; verify signed-in desktop and mobile views.
 - [x] Rebuild admin panel to match the reference dashboard (light sidebar with search, greeting banner, tinted stat cards, enquiry charts).
+- [x] Rebuild all remaining admin pages (Adventures, Destinations, Lodges, Journal, Menu, Settings, Media, Enquiries, Subscribers, Landing Pages) to match the new admin look; Trustpilot has its own Settings tab.

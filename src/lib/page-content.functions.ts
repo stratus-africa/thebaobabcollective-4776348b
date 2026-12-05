@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { TrustpilotSchema, applyTrustpilot } from "@/lib/trustpilot";
 
 const KEYS = [
   "home",
@@ -232,3 +233,22 @@ export const discardPageDraft = createServerFn({ method: "POST" })
 
 export type { PageKey };
 
+
+/** Saves the Trustpilot badge settings straight to the live footer content (and any pending footer draft). */
+export const saveTrustpilotSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) => TrustpilotSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const database = process.env.SUPABASE_SERVICE_ROLE_KEY
+      ? (await import("@/integrations/supabase/client.server")).supabaseAdmin
+      : context.supabase;
+    const existing = await readPageRow("footer");
+    const { error } = await database.from("site_settings").upsert({
+      key: "page_footer",
+      value: applyTrustpilot(existing, data),
+      updated_at: new Date().toISOString(),
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });

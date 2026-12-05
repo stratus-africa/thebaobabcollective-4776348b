@@ -348,6 +348,11 @@ function AdminLayout() {
     queryFn: () => dashFn(),
     staleTime: 30_000,
   });
+  // Dialogs and menus open outside the layout, so the admin look is applied to the whole page while it is open.
+  useEffect(() => {
+    document.body.classList.add("admin-theme");
+    return () => document.body.classList.remove("admin-theme");
+  }, []);
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUser(data.user?.email ?? null));
     try {

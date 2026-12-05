@@ -416,7 +416,7 @@ export function AdminDestinationsMapHub() {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-32 text-foreground/60 gap-3">
-        <Loader2 className="w-6 h-6 animate-spin text-gold" />
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
         <span className="text-sm font-medium">Loading Destinations Map Editor…</span>
       </div>
     );
@@ -428,19 +428,19 @@ export function AdminDestinationsMapHub() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-6">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs uppercase tracking-[0.2em] text-gold font-bold flex items-center gap-1.5">
+            <span className="text-xs capitalize text-primary font-bold flex items-center gap-1.5">
               <Map className="w-3.5 h-3.5" /> Destinations CMS
             </span>
             {hasUnsavedChanges && (
               <Badge
                 variant="outline"
-                className="bg-warning/10 text-warning border-warning/30 text-[10px] font-semibold uppercase tracking-wider"
+                className="bg-warning/10 text-warning border-warning/30 text-xs font-semibold capitalize"
               >
                 Unsaved Changes
               </Badge>
             )}
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl text-foreground">Destinations — Map</h1>
+          <h1 className="font-semibold text-xl text-foreground">Destinations — Map</h1>
           <p className="text-sm text-foreground/65 mt-1 max-w-2xl">
             Manage the Kenya destinations map, gallery map artwork, destination pins, and normalized
             locations.
@@ -484,7 +484,7 @@ export function AdminDestinationsMapHub() {
             size="sm"
             disabled={mSave.isPending || !hasUnsavedChanges}
             onClick={() => mSave.mutate()}
-            className="bg-gold text-gold-foreground hover:bg-gold/90 font-bold uppercase tracking-wider text-xs shadow-md"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 font-bold capitalize text-xs shadow-md"
           >
             {mSave.isPending ? (
               <>
@@ -500,7 +500,7 @@ export function AdminDestinationsMapHub() {
       </div>
 
       {/* ── Toggle show_map switch ── */}
-      <div className="flex items-center justify-between gap-4 bg-background border border-border rounded-xl p-4 shadow-sm">
+      <div className="flex items-center justify-between gap-4 bg-background border border-border rounded-lg p-4">
         <div className="space-y-0.5">
           <Label className="text-sm font-bold text-foreground">
             Show Kenya Destinations Map Section
@@ -523,12 +523,12 @@ export function AdminDestinationsMapHub() {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
         {/* ── LEFT: MAP CANVAS & POSITIONING EDITOR (7 Cols) ────────── */}
         <div className="xl:col-span-7 space-y-4">
-          <div className="bg-background rounded-2xl border border-border overflow-hidden shadow-sm">
+          <div className="bg-background rounded-lg border border-border overflow-hidden">
             {/* Map Canvas Header Toolbar */}
             <div className="p-4 border-b border-border bg-muted/40 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-gold inline-block" />
-                <span className="font-serif text-base font-bold text-foreground">
+                <div className="w-3 h-3 rounded-full bg-primary inline-block" />
+                <span className="font-semibold text-base font-bold text-foreground">
                   Kenya Map Canvas
                 </span>
                 <span className="text-xs text-foreground/50">
@@ -557,22 +557,22 @@ export function AdminDestinationsMapHub() {
                   size="sm"
                   variant="outline"
                   onClick={() => setMediaPickerOpen(true)}
-                  className="text-xs font-semibold bg-background hover:bg-cream border-gold/40 text-forest"
+                  className="text-xs font-semibold bg-background hover:bg-muted border-primary/40 text-primary"
                 >
-                  <ImageIcon className="w-3.5 h-3.5 mr-1.5 text-gold" />
+                  <ImageIcon className="w-3.5 h-3.5 mr-1.5 text-primary" />
                   {mapImage ? "Change Map Image" : "Select Map from Gallery"}
                 </Button>
               </div>
             </div>
 
             {/* Interactive Map Area */}
-            <div className="p-3 sm:p-4 bg-forest/5 relative">
+            <div className="p-3 sm:p-4 bg-primary/5 relative">
               <div
                 ref={mapCanvasRef}
                 onClick={handleCanvasClick}
                 onPointerMove={handlePointerMoveCanvas}
                 onPointerUp={handlePointerUpCanvas}
-                className="relative w-full rounded-xl overflow-hidden bg-forest touch-none cursor-crosshair ring-1 ring-border/40 select-none shadow-inner"
+                className="relative w-full rounded-lg overflow-hidden bg-primary touch-none cursor-crosshair ring-1 ring-border/40 select-none shadow-inner"
                 style={{ aspectRatio: "1 / 1.18" }}
               >
                 {/* Map Image Layer */}
@@ -626,22 +626,22 @@ export function AdminDestinationsMapHub() {
                         >
                           {/* Pulsing selection aura */}
                           {isSelected && !isDragging && (
-                            <span className="absolute -inset-3.5 rounded-full bg-gold/40 animate-ping pointer-events-none" />
+                            <span className="absolute -inset-3.5 rounded-full bg-primary/40 animate-ping pointer-events-none" />
                           )}
 
                           {/* Drag aura */}
                           {isDragging && (
-                            <span className="absolute -inset-5 rounded-full bg-gold/50 animate-pulse pointer-events-none ring-4 ring-gold/40" />
+                            <span className="absolute -inset-5 rounded-full bg-primary/50 animate-pulse pointer-events-none ring-4 ring-primary/40" />
                           )}
 
                           {/* Pin Circular Badge */}
                           <div
                             className={`relative flex items-center justify-center rounded-full transition-all shadow-2xl ${
                               isDragging
-                                ? "w-12 h-12 bg-gold text-gold-foreground ring-4 ring-gold/40 cursor-grabbing shadow-2xl scale-125"
+                                ? "w-12 h-12 bg-primary text-primary-foreground ring-4 ring-primary/40 cursor-grabbing shadow-2xl scale-125"
                                 : isSelected
-                                  ? "w-11 h-11 bg-gold text-gold-foreground ring-4 ring-white/90 ring-offset-2 ring-offset-forest cursor-grab hover:scale-110 shadow-gold/50 shadow-lg"
-                                  : "w-9 h-9 bg-gold text-gold-foreground border-2 border-white/90 hover:bg-gold/90 hover:scale-110 cursor-grab shadow-md"
+                                  ? "w-11 h-11 bg-primary text-primary-foreground ring-4 ring-white/90 ring-offset-2 ring-offset-forest cursor-grab hover:scale-110 shadow-primary/50 shadow-lg"
+                                  : "w-9 h-9 bg-primary text-primary-foreground border-2 border-white/90 hover:bg-primary/90 hover:scale-110 cursor-grab shadow-md"
                             }`}
                           >
                             <Move
@@ -651,7 +651,7 @@ export function AdminDestinationsMapHub() {
 
                           {/* Floating normalized coordinates badge */}
                           {(isSelected || isDragging) && (
-                            <div className="absolute -top-8 whitespace-nowrap bg-black/90 text-gold text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full shadow-lg pointer-events-none border border-gold/50">
+                            <div className="absolute -top-8 whitespace-nowrap bg-black/90 text-primary text-xs font-mono font-bold px-2.5 py-0.5 rounded-full shadow-lg pointer-events-none border border-primary/50">
                               x: {dest.x.toFixed(3)} · y: {dest.y.toFixed(3)} (
                               {(dest.x * 100).toFixed(1)}%, {(dest.y * 100).toFixed(1)}%)
                             </div>
@@ -659,10 +659,10 @@ export function AdminDestinationsMapHub() {
 
                           {/* Destination Title Label */}
                           <div
-                            className={`absolute top-full left-1/2 ${labelOffset} whitespace-nowrap px-3 py-1 rounded-full text-[11px] font-bold tracking-wider transition-all pointer-events-none shadow-lg ${
+                            className={`absolute top-full left-1/2 ${labelOffset} whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold transition-all pointer-events-none shadow-lg ${
                               isSelected || isDragging
-                                ? "bg-gold text-gold-foreground scale-110 z-30 ring-2 ring-gold/40 shadow-gold/40"
-                                : "bg-gold text-gold-foreground group-hover:bg-gold/90 group-hover:scale-105"
+                                ? "bg-primary text-primary-foreground scale-110 z-30 ring-2 ring-primary/40 shadow-primary/40"
+                                : "bg-primary text-primary-foreground group-hover:bg-primary/90 group-hover:scale-105"
                             }`}
                           >
                             {dest.name}
@@ -677,10 +677,10 @@ export function AdminDestinationsMapHub() {
               {/* Map Footer Tip */}
               <div className="pt-3 flex flex-wrap items-center justify-between text-xs text-foreground/60 gap-2">
                 <span className="flex items-center gap-1.5">
-                  <Move className="w-3.5 h-3.5 text-gold" />
+                  <Move className="w-3.5 h-3.5 text-primary" />
                   Drag pins freely or click anywhere on the map to relocate the active destination.
                 </span>
-                <span className="font-mono text-[11px] text-foreground/50">
+                <span className="font-mono text-xs text-foreground/50">
                   Normalized coordinates: 0.000 to 1.000
                 </span>
               </div>
@@ -689,12 +689,12 @@ export function AdminDestinationsMapHub() {
 
           {/* Active Pin Inspector & Fine Nudge Controls */}
           {activeItem && (
-            <div className="bg-background rounded-xl border border-border p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="bg-background rounded-lg border border-border p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-gold">
+                <p className="text-xs font-bold capitalize text-primary">
                   Selected Destination
                 </p>
-                <h4 className="font-serif text-lg font-bold text-foreground">{activeItem.name}</h4>
+                <h4 className="font-semibold text-lg font-bold text-foreground">{activeItem.name}</h4>
                 <p className="text-xs text-foreground/60 font-mono">
                   Normalized: x={activeItem.x.toFixed(3)}, y={activeItem.y.toFixed(3)} | Screen:{" "}
                   {(activeItem.x * 100).toFixed(1)}% L, {(activeItem.y * 100).toFixed(1)}% T
@@ -703,7 +703,7 @@ export function AdminDestinationsMapHub() {
 
               {/* Arrow Nudge Buttons */}
               <div className="flex items-center gap-1 bg-muted p-1.5 rounded-lg border border-border self-end sm:self-auto">
-                <span className="text-[10px] font-semibold text-foreground/60 px-1.5">Nudge:</span>
+                <span className="text-xs font-semibold text-foreground/60 px-1.5">Nudge:</span>
                 <Button
                   type="button"
                   variant="outline"
@@ -751,12 +751,12 @@ export function AdminDestinationsMapHub() {
 
         {/* ── RIGHT: DESTINATIONS MANAGEMENT TABLE (5 Cols) ─────────── */}
         <div className="xl:col-span-5 space-y-4">
-          <div className="bg-background rounded-2xl border border-border overflow-hidden shadow-sm">
+          <div className="bg-background rounded-lg border border-border overflow-hidden">
             {/* Table Header with Search and Add Action */}
             <div className="p-4 border-b border-border bg-muted/40 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="font-serif text-base font-bold text-foreground">
+                  <h3 className="font-semibold text-base font-bold text-foreground">
                     Assigned Destinations
                   </h3>
                   <p className="text-xs text-foreground/60">
@@ -768,9 +768,9 @@ export function AdminDestinationsMapHub() {
                   type="button"
                   size="sm"
                   onClick={() => setAddDestinationOpen(true)}
-                  className="bg-forest text-cream hover:bg-forest/90 text-xs font-bold uppercase tracking-wider shadow-sm"
+                  className="bg-primary text-white hover:bg-primary/90 text-xs font-bold capitalize shadow-sm"
                 >
-                  <Plus className="w-3.5 h-3.5 mr-1 text-gold" /> Add Destination
+                  <Plus className="w-3.5 h-3.5 mr-1 text-primary" /> Add Destination
                 </Button>
               </div>
 
@@ -796,7 +796,7 @@ export function AdminDestinationsMapHub() {
                 </div>
               ) : (
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-muted/60 text-foreground/60 uppercase tracking-wider text-[10px] font-semibold sticky top-0 backdrop-blur-sm z-10">
+                  <thead className="bg-muted/60 text-foreground/60 capitalize text-xs font-semibold sticky top-0 backdrop-blur-sm z-10">
                     <tr>
                       <th className="py-2.5 px-3">Destination</th>
                       <th className="py-2.5 px-2 text-center">Coordinates</th>
@@ -816,7 +816,7 @@ export function AdminDestinationsMapHub() {
                           onClick={() => setActiveSlug(item.slug)}
                           className={`transition-colors cursor-pointer group ${
                             isSelected
-                              ? "bg-gold/10 font-semibold text-foreground border-l-4 border-l-gold"
+                              ? "bg-primary/10 font-semibold text-foreground border-l-4 border-l-gold"
                               : "hover:bg-muted/40 text-foreground/80"
                           }`}
                         >
@@ -827,22 +827,22 @@ export function AdminDestinationsMapHub() {
                                 className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                                   item.visible
                                     ? isSelected
-                                      ? "bg-gold ring-2 ring-forest"
-                                      : "bg-forest"
+                                      ? "bg-primary ring-2 ring-primary"
+                                      : "bg-primary"
                                     : "bg-muted-foreground/30"
                                 }`}
                               />
                               <div>
-                                <p className="font-serif text-sm font-medium text-foreground">
+                                <p className="font-semibold text-sm font-medium text-foreground">
                                   {item.name}
                                 </p>
-                                <p className="text-[11px] text-foreground/50">{item.region}</p>
+                                <p className="text-xs text-foreground/50">{item.region}</p>
                               </div>
                             </div>
                           </td>
 
                           {/* Coordinates */}
-                          <td className="py-3 px-2 text-center font-mono text-[11px] text-foreground/70">
+                          <td className="py-3 px-2 text-center font-mono text-xs text-foreground/70">
                             {item.x.toFixed(2)}, {item.y.toFixed(2)}
                           </td>
 
@@ -857,7 +857,7 @@ export function AdminDestinationsMapHub() {
                               title={item.visible ? "Hide pin on map" : "Show pin on map"}
                               className={`p-1 rounded-md transition-colors ${
                                 item.visible
-                                  ? "text-gold hover:bg-gold/20"
+                                  ? "text-primary hover:bg-primary/20"
                                   : "text-foreground/30 hover:bg-muted"
                               }`}
                             >
@@ -879,7 +879,7 @@ export function AdminDestinationsMapHub() {
                               variant="ghost"
                               size="sm"
                               title="Edit destination details"
-                              className="h-7 px-2 text-[11px] text-foreground/60 hover:text-foreground"
+                              className="h-7 px-2 text-xs text-foreground/60 hover:text-foreground"
                             >
                               <Link
                                 to="/admin/destinations/$id"
@@ -896,7 +896,7 @@ export function AdminDestinationsMapHub() {
                               size="sm"
                               title="Remove from map"
                               onClick={() => setRemoveTargetSlug(item.slug)}
-                              className="h-7 px-2 text-[11px] text-destructive hover:text-destructive hover:bg-destructive/10"
+                              className="h-7 px-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </Button>
@@ -914,7 +914,7 @@ export function AdminDestinationsMapHub() {
               <span>
                 Showing {filteredTableItems.length} of {destinationsOnMap.length}
               </span>
-              <span className="text-[11px] text-foreground/50">
+              <span className="text-xs text-foreground/50">
                 Click a row to focus its pin on the map
               </span>
             </div>
@@ -927,10 +927,10 @@ export function AdminDestinationsMapHub() {
         <div className="mt-8 pt-8 border-t border-border space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <span className="text-xs uppercase tracking-[0.2em] text-gold font-bold">
+              <span className="text-xs capitalize text-primary font-bold">
                 Visitor Experience
               </span>
-              <h2 className="font-serif text-2xl text-foreground">Live Public Map Preview</h2>
+              <h2 className="font-semibold text-lg text-foreground">Live Public Map Preview</h2>
             </div>
             <Button
               variant="outline"
@@ -941,7 +941,7 @@ export function AdminDestinationsMapHub() {
               Close Preview
             </Button>
           </div>
-          <div className="border border-border rounded-2xl overflow-hidden shadow-2xl">
+          <div className="border border-border rounded-lg overflow-hidden shadow-2xl">
             <PageLivePreview path="/destinations" drafts={{}} />
           </div>
         </div>
@@ -965,7 +965,7 @@ export function AdminDestinationsMapHub() {
       <Dialog open={addDestinationOpen} onOpenChange={setAddDestinationOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl">Add Destination to Map</DialogTitle>
+            <DialogTitle className="font-semibold text-xl">Add Destination to Map</DialogTitle>
             <DialogDescription className="text-xs">
               Select an existing destination to place its pin onto the interactive Kenya map canvas.
             </DialogDescription>
@@ -980,7 +980,7 @@ export function AdminDestinationsMapHub() {
               unassignedDestinations.map((dest) => (
                 <div
                   key={dest.slug}
-                  className="p-3 flex items-center justify-between hover:bg-cream/40 transition-colors"
+                  className="p-3 flex items-center justify-between hover:bg-muted/40 transition-colors"
                 >
                   <div>
                     <p className="font-medium text-sm text-foreground">{dest.name}</p>
@@ -990,7 +990,7 @@ export function AdminDestinationsMapHub() {
                     type="button"
                     size="sm"
                     onClick={() => addDestinationToMap(dest)}
-                    className="bg-gold text-gold-foreground hover:bg-gold/90 text-xs font-bold"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold"
                   >
                     <Plus className="w-3.5 h-3.5 mr-1" /> Add
                   </Button>
@@ -1014,7 +1014,7 @@ export function AdminDestinationsMapHub() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif text-xl">
+            <AlertDialogTitle className="font-semibold text-xl">
               Remove destination from map?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-xs text-foreground/70">
@@ -1038,7 +1038,7 @@ export function AdminDestinationsMapHub() {
       <AlertDialog open={resetAlertOpen} onOpenChange={setResetAlertOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif text-xl">
+            <AlertDialogTitle className="font-semibold text-xl">
               Reset unsaved changes?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-xs text-foreground/70">

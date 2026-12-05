@@ -231,7 +231,7 @@ export function MediaLibraryPicker({
           </Button>
         </div>
 
-        <div className="max-h-[52vh] overflow-y-auto rounded-md border border-border bg-cream/30 p-2 sm:p-3">
+        <div className="max-h-[52vh] overflow-y-auto rounded-md border border-border bg-muted/30 p-2 sm:p-3">
           {isLoading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {Array.from({ length: 8 }).map((_, i) => (
@@ -253,7 +253,7 @@ export function MediaLibraryPicker({
                     type="button"
                     onClick={() => toggle(m.url)}
                     className={`group relative aspect-square rounded-md overflow-hidden border-2 transition-all bg-background text-left ${
-                      active ? "border-gold ring-2 ring-gold/30" : "border-border hover:border-gold/70"
+                      active ? "border-primary ring-2 ring-primary/30" : "border-border hover:border-primary/70"
                     }`}
                     title={m.name}
                   >
@@ -265,11 +265,11 @@ export function MediaLibraryPicker({
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 py-1.5">
-                      <p className="text-[10px] text-white/90 truncate">{m.name}</p>
+                      <p className="text-xs text-white/90 truncate">{m.name}</p>
                       <p className="text-[9px] text-white/65 truncate">{humanSize(m.size)}</p>
                     </div>
                     {active && (
-                      <div className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-gold text-gold-foreground flex items-center justify-center shadow">
+                      <div className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow">
                         <Check className="w-3.5 h-3.5" />
                       </div>
                     )}
@@ -314,11 +314,11 @@ export function MediaLibraryPicker({
         {multi && selected.length > 0 && (
           <div className="rounded-md border border-border bg-background p-3">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-[11px] tracking-[0.2em] uppercase text-foreground/60">Selected order</p>
+              <p className="text-xs capitalize text-foreground/60">Selected order</p>
               <button
                 type="button"
                 onClick={() => setSelected([])}
-                className="text-[11px] text-foreground/60 hover:text-destructive"
+                className="text-xs text-foreground/60 hover:text-destructive"
               >
                 Clear
               </button>
@@ -334,7 +334,7 @@ export function MediaLibraryPicker({
                     if (dragIndex !== null) moveSelected(dragIndex, idx);
                     setDragIndex(null);
                   }}
-                  className="relative h-16 w-16 rounded-md overflow-hidden border border-border bg-cream cursor-grab active:cursor-grabbing"
+                  className="relative h-16 w-16 rounded-md overflow-hidden border border-border bg-muted cursor-grab active:cursor-grabbing"
                   title="Drag to reorder"
                 >
                   <img src={url} alt="" className="w-full h-full object-cover" />

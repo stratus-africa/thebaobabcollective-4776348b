@@ -29,6 +29,9 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { FileText as HeaderIcon } from "lucide-react";
+
 export const Route = createFileRoute("/_authenticated/admin/journal")({
   component: JournalAdmin,
 });
@@ -83,9 +86,9 @@ function toLocalInput(iso?: string | null) {
 }
 
 function statusOf(a: Article): { label: string; tone: string } {
-  if (a.published) return { label: "Published", tone: "bg-forest text-forest-foreground" };
+  if (a.published) return { label: "Published", tone: "bg-primary text-primary-foreground" };
   if (a.scheduled_at && new Date(a.scheduled_at).getTime() > Date.now())
-    return { label: "Scheduled", tone: "bg-gold text-gold-foreground" };
+    return { label: "Scheduled", tone: "bg-primary text-primary-foreground" };
   return { label: "Draft", tone: "bg-muted text-foreground/70" };
 }
 
@@ -220,15 +223,15 @@ function JournalAdmin() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-3xl text-foreground">Journal</h1>
-          <p className="text-sm text-foreground/60">Create, schedule and publish stories from the field.</p>
-        </div>
-        <Button onClick={startNew} className="bg-gold text-gold-foreground hover:bg-gold/90">
-          <Plus className="w-4 h-4 mr-1.5" /> New Article
+      <AdminPageHeader
+        icon={HeaderIcon}
+        title="Journal"
+        description="Create, schedule and publish stories from the field."
+      >
+        <Button onClick={startNew}>
+          <Plus /> New Article
         </Button>
-      </div>
+      </AdminPageHeader>
 
       <div className="bg-background border border-border rounded-lg p-4 flex flex-wrap items-center gap-3">
         <Input
@@ -242,10 +245,10 @@ function JournalAdmin() {
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 text-[11px] tracking-[0.2em] uppercase border rounded-md ${
+              className={`px-3 py-1.5 text-xs capitalize border rounded-md ${
                 filter === f
-                  ? "bg-foreground text-background border-foreground"
-                  : "border-border text-foreground/70 hover:border-gold hover:text-gold"
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "border-border text-foreground/70 hover:border-primary hover:text-primary"
               }`}
             >
               {f}
@@ -256,8 +259,8 @@ function JournalAdmin() {
 
       <div className="bg-background border border-border rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-cream">
-            <tr className="text-left text-[11px] tracking-[0.2em] uppercase text-foreground/70">
+          <thead className="bg-muted">
+            <tr className="text-left text-xs capitalize text-foreground/70">
               <th className="p-3">Article</th>
               <th className="p-3">Category</th>
               <th className="p-3">Status</th>
@@ -301,7 +304,7 @@ function JournalAdmin() {
                   </td>
                   <td className="p-3 text-foreground/70">{a.category ?? "—"}</td>
                   <td className="p-3">
-                    <span className={`inline-block text-[10px] tracking-[0.2em] uppercase px-2 py-1 rounded ${s.tone}`}>
+                    <span className={`inline-block text-xs capitalize px-2 py-1 rounded ${s.tone}`}>
                       {s.label}
                     </span>
                   </td>
@@ -316,7 +319,7 @@ function JournalAdmin() {
                     <button
                       onClick={() => quickPublishToggle(a)}
                       title={a.published ? "Unpublish" : "Publish now"}
-                      className="text-foreground/60 hover:text-gold mr-3"
+                      className="text-foreground/60 hover:text-primary mr-3"
                     >
                       {a.published ? <EyeOff className="w-4 h-4 inline" /> : <Eye className="w-4 h-4 inline" />}
                     </button>
@@ -341,14 +344,14 @@ function JournalAdmin() {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-5xl gap-0 overflow-hidden p-0 sm:w-[calc(100%-3rem)]">
-          <DialogHeader className="shrink-0 border-b border-border bg-cream/60 px-5 py-4 pr-12 sm:px-7 sm:py-5">
-            <DialogTitle className="font-serif text-2xl">{editing?.id ? "Edit article" : "New article"}</DialogTitle>
+          <DialogHeader className="shrink-0 border-b border-border bg-muted/60 px-5 py-4 pr-12 sm:px-7 sm:py-5">
+            <DialogTitle className="font-semibold text-2xl">{editing?.id ? "Edit article" : "New article"}</DialogTitle>
             <DialogDescription>Save as draft, schedule for later, or publish immediately.</DialogDescription>
           </DialogHeader>
 
           {editing && (
             <form onSubmit={save} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-cream/20 p-4 sm:p-6">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-muted/20 p-4 sm:p-6">
                 <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,85fr)_minmax(0,15fr)]">
                   <div className="space-y-4 min-w-0">
                 <div className="grid gap-4 lg:grid-cols-2">
@@ -435,11 +438,11 @@ function JournalAdmin() {
                   </p>
                 </div>
 
-                <div className="border border-border rounded-lg p-4 bg-cream/40 space-y-4">
+                <div className="border border-border rounded-lg p-4 bg-muted/40 space-y-4">
                   <div className="flex items-center justify-between gap-4 flex-wrap">
                     <div>
                       <p className="font-medium text-foreground inline-flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-gold" /> Publishing
+                        <CheckCircle2 className="w-4 h-4 text-primary" /> Publishing
                       </p>
                       <p className="text-xs text-foreground/60">Toggle live, or set a future time to auto-publish.</p>
                     </div>
@@ -450,7 +453,7 @@ function JournalAdmin() {
                   </div>
                   <div>
                     <Label className="inline-flex items-center gap-2">
-                      <CalendarClock className="w-4 h-4 text-gold" /> Schedule (optional)
+                      <CalendarClock className="w-4 h-4 text-primary" /> Schedule (optional)
                     </Label>
                     <Input
                       type="datetime-local"
@@ -485,7 +488,6 @@ function JournalAdmin() {
                 <Button
                   type="submit"
                   disabled={mUpsert.isPending}
-                  className="bg-gold text-gold-foreground hover:bg-gold/90"
                 >
                   {mUpsert.isPending && <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />}
                   Save article

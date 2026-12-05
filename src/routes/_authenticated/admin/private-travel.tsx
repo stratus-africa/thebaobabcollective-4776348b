@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PrivateTravelList } from "@/components/admin/PrivateTravelList";
 
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { Plane as HeaderIcon } from "lucide-react";
+
 export const Route = createFileRoute("/_authenticated/admin/private-travel")({
   component: PrivateTravelAdmin,
 });
@@ -8,7 +11,7 @@ export const Route = createFileRoute("/_authenticated/admin/private-travel")({
 function PrivateTravelAdmin() {
   return (
     <div>
-      <h1 className="font-serif text-3xl mb-6">Private Travel Requests</h1>
+      <AdminPageHeader icon={HeaderIcon} title="Private Travel Requests" description="Bespoke private travel enquiries." />
       <PrivateTravelList />
     </div>
   );

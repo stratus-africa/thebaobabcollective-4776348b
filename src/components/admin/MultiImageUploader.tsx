@@ -173,10 +173,10 @@ export function MultiImageUploader({
     <div className={className}>
       {label && (
         <div className="flex items-center justify-between mb-2">
-          <Label className="text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+          <Label className="text-xs capitalize text-foreground/60">
             {label}
           </Label>
-          <span className="text-[11px] text-foreground/50">
+          <span className="text-xs text-foreground/50">
             {items.length}{maxImages ? ` / ${maxImages}` : ""} image{items.length === 1 ? "" : "s"}
           </span>
         </div>
@@ -194,10 +194,10 @@ export function MultiImageUploader({
                 if (dragIndex !== null) moveTo(dragIndex, idx);
                 setDragIndex(null);
               }}
-              className="group relative aspect-square rounded-md overflow-hidden border-2 border-border bg-cream"
+              className="group relative aspect-square rounded-md overflow-hidden border-2 border-border bg-muted"
             >
               <img src={url} alt="" loading="lazy" className="w-full h-full object-cover" />
-              <div className="absolute top-1.5 left-1.5 h-6 w-6 rounded-full bg-background/80 text-foreground/70 flex items-center justify-center text-[10px] font-medium">
+              <div className="absolute top-1.5 left-1.5 h-6 w-6 rounded-full bg-background/80 text-foreground/70 flex items-center justify-center text-xs font-medium">
                 {idx + 1}
               </div>
               <button
@@ -209,17 +209,17 @@ export function MultiImageUploader({
                 <X className="w-3.5 h-3.5" />
               </button>
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-1.5 py-1 flex items-center justify-between opacity-0 group-hover:opacity-100 transition">
-                <span className="text-[10px] text-white/90 flex items-center gap-1">
+                <span className="text-xs text-white/90 flex items-center gap-1">
                   <GripVertical className="w-3 h-3" /> Drag to reorder
                 </span>
               </div>
             </div>
           ))}
           {pending.map((p) => (
-            <div key={p.key} className="relative aspect-square rounded-md overflow-hidden border-2 border-gold/50 bg-cream">
+            <div key={p.key} className="relative aspect-square rounded-md overflow-hidden border-2 border-primary/50 bg-muted">
               <img src={p.previewUrl} alt={p.name} className="w-full h-full object-cover opacity-70" />
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/40 backdrop-blur-[1px]">
-                <Loader2 className="w-4 h-4 animate-spin text-gold" />
+                <Loader2 className="w-4 h-4 animate-spin text-primary" />
                 <div className="w-2/3">
                   <Progress value={p.progress} className="h-1" />
                 </div>
@@ -244,13 +244,13 @@ export function MultiImageUploader({
         }}
         className={`flex flex-wrap items-center justify-center gap-3 rounded-md border-2 border-dashed px-6 py-6 text-center transition-colors ${
           atCapacity
-            ? "border-border bg-cream/20 cursor-not-allowed opacity-70"
+            ? "border-border bg-muted/20 cursor-not-allowed opacity-70"
             : drag
-              ? "border-gold bg-gold/5 cursor-pointer"
-              : "border-border bg-cream/40 hover:border-gold hover:bg-gold/5 cursor-pointer"
+              ? "border-primary bg-primary/5 cursor-pointer"
+              : "border-border bg-muted/40 hover:border-primary hover:bg-primary/5 cursor-pointer"
         }`}
       >
-        <div className="h-10 w-10 rounded-full bg-gold/10 text-gold flex items-center justify-center">
+        <div className="h-10 w-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
           {items.length === 0 ? <ImageIcon className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
         </div>
         <div className="text-left">
@@ -261,7 +261,7 @@ export function MultiImageUploader({
                 ? "Drop images or click to upload"
                 : "Add more images"}
           </p>
-          <p className="text-[11px] text-foreground/50">
+          <p className="text-xs text-foreground/50">
             {atCapacity
               ? "Remove one to add another."
               : `Multiple files supported · PNG/JPG/WEBP/GIF/AVIF · up to ${maxSizeMB}MB each${maxImages ? ` · ${remainingSlots} slot${remainingSlots === 1 ? "" : "s"} left` : ""}`}
@@ -286,7 +286,7 @@ export function MultiImageUploader({
             e.stopPropagation();
             if (!atCapacity) setPickerOpen(true);
           }}
-          className="ml-auto inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border border-border bg-background hover:bg-cream disabled:opacity-50 disabled:cursor-not-allowed"
+          className="ml-auto inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border border-border bg-background hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <FolderOpen className="w-3.5 h-3.5" /> Library
         </button>

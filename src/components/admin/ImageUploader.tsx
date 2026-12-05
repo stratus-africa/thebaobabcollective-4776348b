@@ -218,12 +218,12 @@ export function ImageUploader({
   return (
     <div className={className}>
       {label && (
-        <Label className="mb-2 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+        <Label className="mb-2 block text-xs capitalize text-foreground/60">
           {label}
         </Label>
       )}
       {recommended && (
-        <p className="-mt-1 mb-2 text-[11px] text-foreground/50">
+        <p className="-mt-1 mb-2 text-xs text-foreground/50">
           Recommended: {recommended.width}×{recommended.height}px, under {maxSizeMB}MB
           {recommended.note ? ` — ${recommended.note}` : ""}
         </p>
@@ -232,7 +232,7 @@ export function ImageUploader({
 
       {displayed ? (
         <div className="border-2 border-border rounded-lg overflow-hidden bg-background">
-          <div className="relative bg-cream group">
+          <div className="relative bg-muted group">
             <img
               src={displayed}
               alt="Preview"
@@ -244,13 +244,13 @@ export function ImageUploader({
               disabled={uploading}
               aria-label="Remove image"
               title="Remove image"
-              className="absolute top-2 right-2 h-8 w-8 rounded-full bg-background/90 border border-border text-foreground/70 shadow-sm flex items-center justify-center hover:bg-destructive hover:text-destructive-foreground hover:border-destructive disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="absolute top-2 right-2 h-8 w-8 rounded-full bg-background/90 border border-border text-foreground/70 flex items-center justify-center hover:bg-destructive hover:text-destructive-foreground hover:border-destructive disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <X className="w-4 h-4" />
             </button>
             {uploading && (
               <div className="absolute inset-x-0 bottom-0 bg-background/90 backdrop-blur p-3 space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-foreground/70">
+                <div className="flex items-center justify-between text-xs text-foreground/70">
                   <span className="flex items-center gap-1.5">
                     <Loader2 className="w-3 h-3 animate-spin" /> Uploading…
                   </span>
@@ -277,24 +277,24 @@ export function ImageUploader({
           className={`flex flex-col items-center justify-center gap-3 cursor-pointer rounded-md border-2 border-dashed px-6 ${
             compact ? "py-6" : "py-12"
           } text-center transition-colors ${
-            drag ? "border-gold bg-gold/5" : "border-border bg-cream/40 hover:border-gold hover:bg-gold/5"
+            drag ? "border-primary bg-primary/5" : "border-border bg-muted/40 hover:border-primary hover:bg-primary/5"
           }`}
         >
-          <div className="h-12 w-12 rounded-full bg-gold/10 text-gold flex items-center justify-center">
+          <div className="h-12 w-12 rounded-full bg-primary/10 text-primary flex items-center justify-center">
             {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ImageIcon className="w-5 h-5" />}
           </div>
           <div>
             <p className="text-sm font-medium">
               {uploading ? "Uploading…" : "Drop an image here or click to upload"}
             </p>
-            <p className="text-[11px] text-foreground/50 mt-1">
+            <p className="text-xs text-foreground/50 mt-1">
               PNG, JPG, WEBP, GIF, AVIF · up to {maxSizeMB}MB
             </p>
           </div>
           {uploading && (
             <div className="w-full max-w-xs space-y-1">
               <Progress value={progress} className="h-1.5" />
-              <p className="text-[10px] text-foreground/50">{progress}%</p>
+              <p className="text-xs text-foreground/50">{progress}%</p>
             </div>
           )}
           <input
@@ -311,7 +311,7 @@ export function ImageUploader({
               e.stopPropagation();
               setPickerOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 text-xs text-foreground/70 hover:text-gold underline-offset-2 hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs text-foreground/70 hover:text-primary underline-offset-2 hover:underline"
           >
             <FolderOpen className="w-3.5 h-3.5" /> Choose from library
           </button>

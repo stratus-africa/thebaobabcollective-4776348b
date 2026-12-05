@@ -60,7 +60,7 @@ export function PageLivePreview({ path, drafts, debounceMs = 250 }: PageLivePrev
   return (
     <div className="flex flex-col h-full min-h-[600px] border border-border bg-muted/30">
       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border bg-background">
-        <div className="text-[11px] tracking-[0.2em] uppercase text-foreground/60 truncate">
+        <div className="text-xs capitalize text-foreground/60 truncate">
           Live preview · {path}
         </div>
         <div className="flex items-center gap-1">
@@ -98,7 +98,7 @@ export function PageLivePreview({ path, drafts, debounceMs = 250 }: PageLivePrev
           title="Live preview"
           src={previewUrl}
           style={{ width: WIDTHS[device], maxWidth: "100%" }}
-          className="h-full min-h-[600px] w-full bg-background border border-border shadow-sm"
+          className="h-full min-h-[600px] w-full bg-background border border-border"
         />
       </div>
     </div>
@@ -122,7 +122,7 @@ function ToolbarBtn({
       onClick={onClick}
       title={title}
       className={`p-1.5 rounded transition-colors ${
-        active ? "bg-forest text-forest-foreground" : "text-foreground/60 hover:bg-muted"
+        active ? "bg-primary text-primary-foreground" : "text-foreground/60 hover:bg-muted"
       }`}
     >
       {children}

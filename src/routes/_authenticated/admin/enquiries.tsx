@@ -8,6 +8,9 @@ import { adminListEnquiries, adminUpdateEnquiry } from "@/lib/admin.functions";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PrivateTravelList } from "@/components/admin/PrivateTravelList";
 
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { MessageSquare as HeaderIcon, Plane as PrivateIcon } from "lucide-react";
+
 export const Route = createFileRoute("/_authenticated/admin/enquiries")({
   component: EnquiriesTabs,
 });
@@ -23,10 +26,11 @@ function EnquiriesTabs() {
         <EnquiriesAdmin />
       </TabsContent>
       <TabsContent value="private-travel" className="mt-0 space-y-6">
-        <div>
-          <h1 className="font-serif text-3xl text-foreground">Private Travel Requests</h1>
-          <p className="text-sm text-foreground/60 mt-1">Bespoke private travel enquiries.</p>
-        </div>
+        <AdminPageHeader
+          icon={PrivateIcon}
+          title="Private Travel Requests"
+          description="Bespoke private travel enquiries."
+        />
         <PrivateTravelList />
       </TabsContent>
     </Tabs>
@@ -74,13 +78,11 @@ function EnquiriesAdmin() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-3xl text-foreground">Enquiries</h1>
-          <p className="text-sm text-foreground/60 mt-1">
-            Inbox of contact & enquiry form submissions, with email delivery status.
-          </p>
-        </div>
+      <AdminPageHeader
+        icon={HeaderIcon}
+        title="Enquiries"
+        description="Inbox of contact & enquiry form submissions, with email delivery status."
+      >
         <div className="relative w-full sm:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/40" />
           <input
@@ -91,19 +93,19 @@ function EnquiriesAdmin() {
               setDebounced(e.target.value);
             }}
             placeholder="Search name, email, message…"
-            className="w-full pl-9 pr-3 py-2 text-sm border border-border bg-background rounded-md outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="w-full pl-9 pr-3 py-2 text-sm border border-border bg-background rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary"
           />
         </div>
-      </div>
+      </AdminPageHeader>
 
       <div className="flex flex-wrap gap-2 border-b border-border">
         {STATUS_TABS.map((t) => (
           <button
             key={t.value}
             onClick={() => setStatus(t.value)}
-            className={`px-4 py-2 text-sm uppercase tracking-[0.2em] -mb-px border-b-2 transition-colors ${
+            className={`px-4 py-2 text-sm capitalize -mb-px border-b-2 transition-colors ${
               status === t.value
-                ? "border-gold text-foreground"
+                ? "border-primary text-foreground"
                 : "border-transparent text-foreground/55 hover:text-foreground"
             }`}
           >
@@ -140,7 +142,7 @@ function EnquiriesAdmin() {
                       <a
                         href={`mailto:${e.email}`}
                         onClick={(ev) => ev.stopPropagation()}
-                        className="text-sm text-foreground/60 hover:text-gold"
+                        className="text-sm text-foreground/60 hover:text-primary"
                       >
                         {e.email}
                       </a>
@@ -172,7 +174,7 @@ function EnquiriesAdmin() {
                     <Detail label="Source page" value={e.source_url} />
                     <Detail label="Referral" value={e.referral_source} />
                     <div>
-                      <p className="text-[11px] uppercase tracking-[0.2em] text-foreground/50 mb-1">Message</p>
+                      <p className="text-xs capitalize text-foreground/50 mb-1">Message</p>
                       <p className="whitespace-pre-wrap text-sm text-foreground/85">{e.message}</p>
                     </div>
                     {e.email_status && (
@@ -197,7 +199,7 @@ function EnquiriesAdmin() {
                         <button
                           onClick={() => mutate.mutate({ id: e.id, status: "handled" })}
                           disabled={mutate.isPending}
-                          className="inline-flex items-center gap-2 text-xs px-3 py-2 bg-gold text-gold-foreground rounded-md hover:bg-gold/90"
+                          className="inline-flex items-center gap-2 text-xs px-3 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
                         >
                           <CheckCircle2 className="w-3 h-3" /> Mark handled
                         </button>
@@ -235,12 +237,12 @@ function EnquiriesAdmin() {
 function StatusBadge({ value }: { value: string | null }) {
   const v = value ?? "new";
   const styles: Record<string, string> = {
-    new: "bg-gold/15 text-gold border-gold/40",
+    new: "bg-primary/15 text-primary border-primary/40",
     handled: "bg-success/10 text-success border-success/30",
     spam: "bg-destructive/10 text-destructive border-destructive/30",
   };
   return (
-    <span className={`text-[10px] uppercase tracking-[0.2em] px-2 py-0.5 border rounded-md ${styles[v] ?? styles.new}`}>
+    <span className={`text-xs capitalize px-2 py-0.5 border rounded-md ${styles[v] ?? styles.new}`}>
       {v}
     </span>
   );
@@ -249,7 +251,7 @@ function StatusBadge({ value }: { value: string | null }) {
 function EmailBadge({ value }: { value: { status: string; error_message: string | null; created_at: string } | null }) {
   if (!value) {
     return (
-      <span className="text-[10px] uppercase tracking-[0.2em] px-2 py-0.5 border border-border rounded-md text-foreground/55">
+      <span className="text-xs capitalize px-2 py-0.5 border border-border rounded-md text-foreground/55">
         no email
       </span>
     );
@@ -266,7 +268,7 @@ function EmailBadge({ value }: { value: { status: string; error_message: string 
   return (
     <span
       title={value.error_message ?? `Email ${m.label} · ${new Date(value.created_at).toLocaleString()}`}
-      className={`inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] px-2 py-0.5 border rounded-md ${m.cls}`}
+      className={`inline-flex items-center gap-1 text-xs capitalize px-2 py-0.5 border rounded-md ${m.cls}`}
     >
       <Icon className={`w-3 h-3 ${value.status === "pending" ? "animate-spin" : ""}`} /> {m.label}
     </span>
@@ -277,7 +279,7 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
   if (!value) return null;
   return (
     <div>
-      <p className="text-[11px] uppercase tracking-[0.2em] text-foreground/50">{label}</p>
+      <p className="text-xs capitalize text-foreground/50">{label}</p>
       <p className="text-sm text-foreground/85">{value}</p>
     </div>
   );

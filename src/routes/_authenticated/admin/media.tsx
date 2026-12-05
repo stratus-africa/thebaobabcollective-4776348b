@@ -181,17 +181,12 @@ function MediaLibraryAdmin() {
   return (
     <div className="space-y-6 pb-12">
       {/* ── Page Header ── */}
-      <div className="rounded-xl border border-border bg-background p-6 md:p-8 shadow-sm">
+      <div>
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] tracking-[0.28em] uppercase font-semibold text-gold">ASSET MANAGER</span>
-              <span className="text-foreground/30">•</span>
-              <span className="text-[11px] text-foreground/55">{total} Assets</span>
-            </div>
-            <h1 className="font-serif text-3xl md:text-4xl text-foreground tracking-tight">Media Library</h1>
+          <div className="space-y-1">
+            <h1 className="font-semibold text-xl text-foreground">Media Library</h1>
             <p className="text-sm text-foreground/60 max-w-xl">
-              Upload, browse and manage high-resolution safari and destination images across the site.
+              Upload, browse and manage high-resolution safari and destination images across the site. {total} assets.
             </p>
           </div>
 
@@ -207,7 +202,7 @@ function MediaLibraryAdmin() {
             <Button
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-sm"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
             >
               {isUploading ? (
                 <>
@@ -236,12 +231,12 @@ function MediaLibraryAdmin() {
           handleFiles(e.dataTransfer.files);
         }}
         onClick={() => fileInputRef.current?.click()}
-        className={`rounded-xl border-2 border-dashed p-6 md:p-8 text-center cursor-pointer transition-colors ${
-          dragOver ? "border-gold bg-gold/10" : "border-border bg-background hover:border-gold/60 hover:bg-cream/30"
+        className={`rounded-lg border-2 border-dashed p-6 md:p-8 text-center cursor-pointer transition-colors ${
+          dragOver ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary/60 hover:bg-muted/30"
         }`}
       >
         <div className="flex flex-col items-center justify-center gap-2">
-          <div className="h-10 w-10 rounded-full bg-gold/10 text-gold flex items-center justify-center">
+          <div className="h-10 w-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
             {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5" />}
           </div>
           <div>
@@ -252,7 +247,7 @@ function MediaLibraryAdmin() {
       </div>
 
       {/* ── Search & Filter Toolbar ── */}
-      <div className="rounded-xl border border-border bg-background p-4 shadow-sm">
+      <div className="rounded-lg border border-border bg-background p-4">
         <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
           <div className="relative w-full sm:w-80">
             <Search className="w-4 h-4 text-foreground/45 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -260,7 +255,7 @@ function MediaLibraryAdmin() {
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search images by name…"
-              className="pl-9 pr-8 text-xs h-9 bg-cream/40"
+              className="pl-9 pr-8 text-xs h-9 bg-muted/40"
             />
             {searchInput && (
               <button
@@ -282,7 +277,7 @@ function MediaLibraryAdmin() {
                   setSort(e.target.value as SortKey);
                   setPage(1);
                 }}
-                className="h-9 rounded-md border border-border bg-cream/40 px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-gold"
+                className="h-9 rounded-md border border-border bg-muted/40 px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="newest">Newest First</option>
                 <option value="oldest">Oldest First</option>
@@ -301,7 +296,7 @@ function MediaLibraryAdmin() {
                   setPageSize(Number(e.target.value));
                   setPage(1);
                 }}
-                className="h-9 rounded-md border border-border bg-cream/40 px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-gold"
+                className="h-9 rounded-md border border-border bg-muted/40 px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="12">12</option>
                 <option value="24">24</option>
@@ -321,9 +316,9 @@ function MediaLibraryAdmin() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-background p-12 text-center text-foreground/60 space-y-3">
+        <div className="rounded-lg border border-dashed border-border bg-background p-12 text-center text-foreground/60 space-y-3">
           <ImageIcon className="w-10 h-10 mx-auto text-foreground/30" />
-          <h3 className="font-serif text-xl text-foreground">No media found</h3>
+          <h3 className="font-semibold text-xl text-foreground">No media found</h3>
           <p className="text-xs max-w-sm mx-auto text-foreground/50">
             {search ? `No images match "${search}".` : "Your media library is empty. Upload your first image above."}
           </p>
@@ -339,7 +334,7 @@ function MediaLibraryAdmin() {
                 key={item.path}
                 onClick={() => setSelectedItem(item)}
                 className={`group relative aspect-square rounded-lg border bg-background overflow-hidden cursor-pointer transition-all hover:shadow-md ${
-                  isSelected ? "ring-2 ring-gold border-gold" : "border-border"
+                  isSelected ? "ring-2 ring-primary border-primary" : "border-border"
                 }`}
               >
                 <img
@@ -358,17 +353,17 @@ function MediaLibraryAdmin() {
                         copyToClipboard(item.url);
                       }}
                       title="Copy URL"
-                      className="p-1 rounded bg-black/60 text-white hover:bg-gold hover:text-gold-foreground transition-colors shadow"
+                      className="p-1 rounded bg-black/60 text-white hover:bg-primary hover:text-primary-foreground transition-colors shadow"
                     >
                       {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
 
-                  <div className="text-white text-[11px] leading-tight">
+                  <div className="text-white text-xs leading-tight">
                     <p className="font-medium truncate" title={item.name}>
                       {item.name}
                     </p>
-                    <p className="text-white/70 text-[10px] mt-0.5">{humanSize(item.size)}</p>
+                    <p className="text-white/70 text-xs mt-0.5">{humanSize(item.size)}</p>
                   </div>
                 </div>
               </div>
@@ -412,7 +407,7 @@ function MediaLibraryAdmin() {
         <div className="fixed inset-x-0 bottom-0 top-auto z-40 bg-background border-t border-border shadow-2xl p-4 md:p-6 transition-transform">
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
-              <div className="h-16 w-16 rounded border border-border bg-cream overflow-hidden shrink-0">
+              <div className="h-16 w-16 rounded border border-border bg-muted overflow-hidden shrink-0">
                 <img src={selectedItem.url} alt="" className="w-full h-full object-cover" />
               </div>
               <div className="min-w-0">
@@ -420,12 +415,12 @@ function MediaLibraryAdmin() {
                 <p className="text-xs text-foreground/60 mt-0.5">
                   {humanSize(selectedItem.size)} · Uploaded {new Date(selectedItem.updated_at).toLocaleDateString()}
                 </p>
-                <p className="text-[11px] text-foreground/45 font-mono truncate max-w-md mt-1">{selectedItem.url}</p>
+                <p className="text-xs text-foreground/45 font-mono truncate max-w-md mt-1">{selectedItem.url}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <div className="flex items-center gap-2 rounded-md border border-border bg-cream/40 px-3 py-2 text-xs">
+              <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
                 <span className="text-foreground/65">Watermark</span>
                 <Switch
                   checked={resolveWatermarkPolicy(settingsQuery.data?.branding ?? null, selectedItem.path).enabled}

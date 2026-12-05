@@ -22,6 +22,8 @@ import {
   FileWarning,
   ExternalLink,
   LayoutDashboard,
+  Star,
+  Settings as SettingsIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -59,6 +61,11 @@ import {
 } from "@/lib/users-admin.functions";
 import { SITE_SETTINGS_QUERY_KEY } from "@/hooks/useSiteSettings";
 import { supabase } from "@/integrations/supabase/client";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { TrustpilotForm } from "@/components/admin/TrustpilotForm";
+
+const settingsTab =
+  "w-full justify-start gap-2 rounded-md px-4 py-2.5 text-muted-foreground data-[state=active]:bg-accent data-[state=active]:font-medium data-[state=active]:text-primary data-[state=active]:shadow-[inset_2px_0_0_var(--primary)]";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   component: SettingsPage,
@@ -69,55 +76,56 @@ type RoleChoice = "admin" | "editor" | "customer";
 function SettingsPage() {
   return (
     <div>
-      <header className="mb-8">
-        <p className="text-[11px] tracking-[0.3em] uppercase text-foreground/60 mb-2">Admin</p>
-        <h1 className="font-serif text-3xl text-foreground">Site Settings</h1>
-        <p className="text-sm text-foreground/65 mt-1">
-          Update branding, contact details, and team access. Changes apply across the site immediately.
-        </p>
-      </header>
+      <AdminPageHeader
+        icon={SettingsIcon}
+        title="Site Settings"
+        description="Update branding, contact details, Trustpilot rating and team access. Changes apply across the site immediately."
+      />
 
       <Tabs defaultValue="branding" orientation="vertical" className="flex flex-col md:flex-row gap-8">
         <TabsList className="h-auto md:w-56 shrink-0 flex md:flex-col bg-transparent p-0 gap-1 justify-start">
           <TabsTrigger
             value="branding"
-            className="w-full justify-start gap-2 data-[state=active]:bg-cream data-[state=active]:text-foreground data-[state=active]:shadow-none border border-transparent data-[state=active]:border-border px-4 py-2.5"
+            className={settingsTab}
           >
             <Palette className="w-4 h-4" /> Branding
           </TabsTrigger>
           <TabsTrigger
             value="contact"
-            className="w-full justify-start gap-2 data-[state=active]:bg-cream data-[state=active]:text-foreground data-[state=active]:shadow-none border border-transparent data-[state=active]:border-border px-4 py-2.5"
+            className={settingsTab}
           >
             <Mail className="w-4 h-4" /> Contact
           </TabsTrigger>
           <TabsTrigger
             value="currency"
-            className="w-full justify-start gap-2 data-[state=active]:bg-cream data-[state=active]:text-foreground data-[state=active]:shadow-none border border-transparent data-[state=active]:border-border px-4 py-2.5"
+            className={settingsTab}
           >
             <Coins className="w-4 h-4" /> Currency
           </TabsTrigger>
+          <TabsTrigger value="trustpilot" className={settingsTab}>
+            <Star className="w-4 h-4" /> Trustpilot
+          </TabsTrigger>
           <TabsTrigger
             value="users"
-            className="w-full justify-start gap-2 data-[state=active]:bg-cream data-[state=active]:text-foreground data-[state=active]:shadow-none border border-transparent data-[state=active]:border-border px-4 py-2.5"
+            className={settingsTab}
           >
             <UsersIcon className="w-4 h-4" /> Users
           </TabsTrigger>
           <TabsTrigger
             value="signin"
-            className="w-full justify-start gap-2 data-[state=active]:bg-cream data-[state=active]:text-foreground data-[state=active]:shadow-none border border-transparent data-[state=active]:border-border px-4 py-2.5"
+            className={settingsTab}
           >
             <LogIn className="w-4 h-4" /> Sign-in Page
           </TabsTrigger>
           <TabsTrigger
             value="notfound"
-            className="w-full justify-start gap-2 data-[state=active]:bg-cream data-[state=active]:text-foreground data-[state=active]:shadow-none border border-transparent data-[state=active]:border-border px-4 py-2.5"
+            className={settingsTab}
           >
             <FileWarning className="w-4 h-4" /> 404 Page
           </TabsTrigger>
           <TabsTrigger
             value="footer"
-            className="w-full justify-start gap-2 data-[state=active]:bg-cream data-[state=active]:text-foreground data-[state=active]:shadow-none border border-transparent data-[state=active]:border-border px-4 py-2.5"
+            className={settingsTab}
           >
             <LayoutDashboard className="w-4 h-4" /> Footer
           </TabsTrigger>
@@ -132,6 +140,9 @@ function SettingsPage() {
           </TabsContent>
           <TabsContent value="currency" className="mt-0">
             <CurrencyForm />
+          </TabsContent>
+          <TabsContent value="trustpilot" className="mt-0">
+            <TrustpilotForm />
           </TabsContent>
           <TabsContent value="users" className="mt-0 space-y-8">
             <InvitePanel />
@@ -159,7 +170,7 @@ function SettingsPage() {
             <PageEditorLink
               icon={LayoutDashboard}
               title="Footer"
-              description="Newsletter copy, contact heading, social icons and copyright line for the site footer."
+              description="Newsletter copy, contact heading, social icons and copyright line for the site footer. The Trustpilot rating has its own tab here in Settings."
               to="/admin/pages/$page"
               params={{ page: "footer" }}
             />
@@ -184,18 +195,18 @@ function PageEditorLink({
   params: Record<string, string>;
 }) {
   return (
-    <div className="bg-background border border-border rounded-xl p-6 md:p-8">
+    <div className="bg-background border border-border rounded-lg p-6 md:p-8">
       <div className="flex items-start gap-4">
-        <span className="h-12 w-12 rounded-lg bg-forest/10 text-forest flex items-center justify-center shrink-0">
+        <span className="h-12 w-12 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <Icon className="w-6 h-6" strokeWidth={1.6} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-serif text-2xl text-foreground">{title}</h2>
+          <h2 className="font-semibold text-lg text-foreground">{title}</h2>
           <p className="text-sm text-foreground/70 mt-1">{description}</p>
           <Link
             to={to as any}
             params={params as any}
-            className="inline-flex items-center gap-2 mt-5 bg-forest text-forest-foreground uppercase tracking-[0.2em] text-[11px] px-5 py-3 hover:bg-forest/90 transition-colors"
+            className="inline-flex items-center gap-2 mt-5 bg-primary text-primary-foreground capitalize text-xs px-5 py-3 hover:bg-primary/90 transition-colors rounded-md"
           >
             Open editor
             <ExternalLink className="w-3.5 h-3.5" />
@@ -335,13 +346,13 @@ function SiteSettingsForm({ tab }: { tab: "branding" | "contact" }) {
       {tab === "branding" ? (
         <section className="bg-background border border-border rounded-lg p-6 md:p-8 space-y-5">
           <div className="flex items-center gap-3 mb-2">
-            <ImageIcon className="w-5 h-5 text-gold" aria-hidden="true" />
-            <h2 className="font-serif text-xl text-foreground">Branding</h2>
+            <ImageIcon className="w-5 h-5 text-primary" aria-hidden="true" />
+            <h2 className="font-semibold text-lg text-foreground">Branding</h2>
           </div>
           <div>
             <Label className="text-sm">Site Logo</Label>
             <div className="mt-3 flex flex-wrap items-center gap-4">
-              <div className="w-24 h-24 border border-border rounded-md bg-cream flex items-center justify-center overflow-hidden">
+              <div className="w-24 h-24 border border-border rounded-md bg-muted flex items-center justify-center overflow-hidden">
                 {logoUrl ? (
                   <img src={logoUrl} alt="Logo preview" className="w-full h-full object-contain" />
                 ) : (
@@ -383,7 +394,7 @@ function SiteSettingsForm({ tab }: { tab: "branding" | "contact" }) {
             </div>
           </div>
 
-          <div className="rounded-lg border border-border bg-cream/30 p-4 space-y-4">
+          <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-medium text-foreground">Watermark all website images</p>
@@ -472,8 +483,8 @@ function SiteSettingsForm({ tab }: { tab: "branding" | "contact" }) {
       ) : (
         <section className="bg-background border border-border rounded-lg p-6 md:p-8 space-y-5">
           <div className="flex items-center gap-3 mb-2">
-            <Mail className="w-5 h-5 text-gold" aria-hidden="true" />
-            <h2 className="font-serif text-xl text-foreground">Contact</h2>
+            <Mail className="w-5 h-5 text-primary" aria-hidden="true" />
+            <h2 className="font-semibold text-lg text-foreground">Contact</h2>
           </div>
           <div className="grid md:grid-cols-2 gap-4">
             <div>
@@ -544,7 +555,7 @@ function SiteSettingsForm({ tab }: { tab: "branding" | "contact" }) {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 bg-gold text-gold-foreground uppercase tracking-[0.25em] text-[11px] px-6 py-3 hover:bg-gold/90 transition-colors disabled:opacity-60"
+          className="inline-flex items-center gap-2 bg-primary text-primary-foreground text-sm font-medium px-4 py-2 hover:bg-primary/90 transition-colors disabled:opacity-60 rounded-md"
         >
           {saving ? (
             <>
@@ -620,8 +631,8 @@ function CurrencyForm() {
     <form onSubmit={onSave} className="space-y-6">
       <section className="bg-background border border-border rounded-lg p-6 md:p-8 space-y-5">
         <div className="flex items-center gap-3 mb-2">
-          <Coins className="w-5 h-5 text-gold" aria-hidden="true" />
-          <h2 className="font-serif text-xl text-foreground">Currency</h2>
+          <Coins className="w-5 h-5 text-primary" aria-hidden="true" />
+          <h2 className="font-semibold text-lg text-foreground">Currency</h2>
         </div>
         <p className="text-sm text-foreground/65">
           The selected currency is used to display prices across the website (lodges, journeys, and booking pages).
@@ -666,7 +677,7 @@ function CurrencyForm() {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 bg-gold text-gold-foreground uppercase tracking-[0.25em] text-[11px] px-6 py-3 hover:bg-gold/90 transition-colors disabled:opacity-60"
+          className="inline-flex items-center gap-2 bg-primary text-primary-foreground text-sm font-medium px-4 py-2 hover:bg-primary/90 transition-colors disabled:opacity-60 rounded-md"
         >
           {saving ? (
             <>
@@ -715,8 +726,8 @@ function InvitePanel() {
   return (
     <section className="bg-background border border-border rounded-lg p-6 md:p-8 space-y-5">
       <div className="flex items-center gap-3">
-        <Send className="w-5 h-5 text-gold" aria-hidden="true" />
-        <h2 className="font-serif text-xl text-foreground">Invite a user</h2>
+        <Send className="w-5 h-5 text-primary" aria-hidden="true" />
+        <h2 className="font-semibold text-lg text-foreground">Invite a user</h2>
       </div>
       <p className="text-sm text-foreground/65">
         Send an email invitation. The recipient sets their own password from the link. Assign an initial role below.
@@ -754,7 +765,7 @@ function InvitePanel() {
         <button
           type="submit"
           disabled={sending}
-          className="h-10 inline-flex items-center gap-2 bg-gold text-gold-foreground uppercase tracking-[0.25em] text-[11px] px-5 hover:bg-gold/90 transition-colors disabled:opacity-60"
+          className="h-10 inline-flex items-center gap-2 bg-primary text-primary-foreground capitalize text-xs px-5 hover:bg-primary/90 transition-colors disabled:opacity-60 rounded-md"
         >
           {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
           Send invite
@@ -822,8 +833,8 @@ function UsersManagement() {
   return (
     <section className="bg-background border border-border rounded-lg p-6 md:p-8 space-y-5">
       <div className="flex items-center gap-3">
-        <UserCog className="w-5 h-5 text-gold" aria-hidden="true" />
-        <h2 className="font-serif text-xl text-foreground">Users</h2>
+        <UserCog className="w-5 h-5 text-primary" aria-hidden="true" />
+        <h2 className="font-semibold text-lg text-foreground">Users</h2>
       </div>
       <p className="text-sm text-foreground/65">
         Grant or revoke admin access and remove accounts. Changes apply immediately.
@@ -844,7 +855,7 @@ function UsersManagement() {
       <div className="overflow-x-auto -mx-6 md:-mx-8">
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="text-left text-[11px] tracking-[0.2em] uppercase text-foreground/55 border-y border-border">
+            <tr className="text-left text-xs capitalize text-foreground/55 border-y border-border">
               <th className="px-6 md:px-8 py-3 font-medium">User</th>
               <th className="px-3 py-3 font-medium">Roles</th>
               <th className="px-3 py-3 font-medium">Joined</th>
@@ -884,9 +895,9 @@ function UsersManagement() {
                           u.roles.map((r) => (
                             <span
                               key={r}
-                              className={`text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-full border ${
+                              className={`text-xs capitalize px-2 py-0.5 rounded-full border ${
                                 r === "admin"
-                                  ? "border-gold/40 text-gold bg-gold/10"
+                                  ? "border-primary/40 text-primary bg-primary/10"
                                   : "border-border text-foreground/70"
                               }`}
                             >

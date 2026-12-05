@@ -452,7 +452,7 @@ function AdminAdventuresDashboard() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center gap-3 py-24 text-foreground/60">
-        <Loader2 className="w-5 h-5 animate-spin text-gold" />
+        <Loader2 className="w-5 h-5 animate-spin text-primary" />
         <span className="text-sm font-medium">Loading adventures dashboard…</span>
       </div>
     );
@@ -461,31 +461,28 @@ function AdminAdventuresDashboard() {
   return (
     <div className="space-y-8 pb-16">
       {/* ── 1. REDESIGNED PAGE HEADER ────────────────────────────────────────── */}
-      <div className="rounded-xl border border-border bg-background p-6 md:p-8 shadow-sm">
+      <div>
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           {/* Title & Summary statistics */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] tracking-[0.28em] uppercase font-semibold text-gold">
-                MANAGEMENT DASHBOARD
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+                <Compass className="size-5" strokeWidth={1.7} />
               </span>
-              <span className="text-foreground/30">•</span>
-              <span className="text-[11px] text-foreground/55">/adventures</span>
+              <h1 className="text-xl font-semibold text-foreground">Manage Adventures</h1>
             </div>
-
-            <h1 className="font-serif text-3xl md:text-4xl text-foreground tracking-tight">Manage Adventures</h1>
 
             {/* Summary statistics row */}
             <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-cream border border-border px-3.5 py-1 font-medium text-foreground">
-                <Compass className="w-3.5 h-3.5 text-gold" />
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-muted border border-border px-3.5 py-1 font-medium text-foreground">
+                <Compass className="w-3.5 h-3.5 text-primary" />
                 <span>
                   {totalCount} {totalCount === 1 ? "Adventure" : "Adventures"}
                 </span>
               </div>
 
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-forest/10 border border-forest/20 px-3.5 py-1 font-medium text-forest">
-                <span className="h-2 w-2 rounded-full bg-forest" />
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-3.5 py-1 font-medium text-primary">
+                <span className="h-2 w-2 rounded-full bg-primary" />
                 <span>{publishedCount} Published</span>
               </div>
 
@@ -501,8 +498,8 @@ function AdminAdventuresDashboard() {
                 </div>
               )}
 
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-gold/10 border border-gold/30 px-3.5 py-1 font-medium text-gold">
-                <Star className="w-3.5 h-3.5 fill-gold text-gold" />
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/30 px-3.5 py-1 font-medium text-primary">
+                <Star className="w-3.5 h-3.5 fill-primary text-primary" />
                 <span>{featuredCount} Featured</span>
               </div>
             </div>
@@ -520,21 +517,20 @@ function AdminAdventuresDashboard() {
                 <Button
                   onClick={saveAll}
                   disabled={saving}
-                  className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-sm"
                 >
                   {saving ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
                   Save changes
                 </Button>
               </div>
             ) : (
-              <span className="inline-flex items-center gap-1 text-xs text-forest font-medium mr-1">
+              <span className="inline-flex items-center gap-1 text-xs text-primary font-medium mr-1">
                 <CheckCircle2 className="w-3.5 h-3.5" /> All changes saved
               </span>
             )}
             <Button
               type="button"
               onClick={() => navigate({ to: "/admin/adventures/$slug", params: { slug: "new" } })}
-              className="bg-forest text-forest-foreground hover:bg-forest/90 shadow-sm"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
             >
               <Plus className="w-4 h-4 mr-1.5" />
               Add Adventure
@@ -544,7 +540,7 @@ function AdminAdventuresDashboard() {
       </div>
 
       {/* ── 2. SEARCH, FILTER AND SORT TOOLBAR ─────────────────────────────────── */}
-      <div className="rounded-xl border border-border bg-background p-5 shadow-sm space-y-4">
+      <div className="rounded-lg border border-border bg-background p-5 space-y-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12 items-center">
           {/* Search bar */}
           <div className="relative sm:col-span-2 lg:col-span-4">
@@ -553,7 +549,7 @@ function AdminAdventuresDashboard() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search adventures by name, region, tags…"
-              className="pl-9 pr-8 text-xs h-10 bg-cream/40 border-border"
+              className="pl-9 pr-8 text-xs h-10 bg-muted/40 border-border"
             />
             {searchTerm && (
               <button
@@ -572,7 +568,7 @@ function AdminAdventuresDashboard() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="w-full h-10 rounded-md border border-border bg-cream/40 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-gold"
+              className="w-full h-10 rounded-md border border-border bg-muted/40 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             >
               <option value="all">All Statuses</option>
               <option value="published">Published ({publishedCount})</option>
@@ -586,7 +582,7 @@ function AdminAdventuresDashboard() {
             <select
               value={featuredFilter}
               onChange={(e) => setFeaturedFilter(e.target.value as any)}
-              className="w-full h-10 rounded-md border border-border bg-cream/40 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-gold"
+              className="w-full h-10 rounded-md border border-border bg-muted/40 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             >
               <option value="all">All Featured States</option>
               <option value="featured">★ Featured Only ({featuredCount})</option>
@@ -599,7 +595,7 @@ function AdminAdventuresDashboard() {
             <select
               value={difficultyFilter}
               onChange={(e) => setDifficultyFilter(e.target.value)}
-              className="w-full h-10 rounded-md border border-border bg-cream/40 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-gold"
+              className="w-full h-10 rounded-md border border-border bg-muted/40 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             >
               <option value="all">All Difficulties</option>
               <option value="Easy">Easy / Relaxed</option>
@@ -614,7 +610,7 @@ function AdminAdventuresDashboard() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="w-full h-10 rounded-md border border-border bg-cream/40 px-3 text-xs text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-gold"
+              className="w-full h-10 rounded-md border border-border bg-muted/40 px-3 text-xs text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-primary"
             >
               <option value="order">Display Order (Drag)</option>
               <option value="name-asc">Name (A → Z)</option>
@@ -670,7 +666,7 @@ function AdminAdventuresDashboard() {
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="inline-flex items-center gap-1 text-xs text-terracotta hover:underline font-medium"
+                className="inline-flex items-center gap-1 text-xs text-destructive hover:underline font-medium"
               >
                 <RotateCcw className="w-3 h-3" />
                 Reset filters
@@ -681,7 +677,7 @@ function AdminAdventuresDashboard() {
           <div className="text-foreground/60 font-medium">
             Showing {filteredAndSortedSignatures.length} of {totalCount} adventures
             {sortBy === "order" && !hasActiveFilters && (
-              <span className="ml-2 text-gold font-sans font-normal">(Drag cards or use arrows to reorder)</span>
+              <span className="ml-2 text-primary font-sans font-normal">(Drag cards or use arrows to reorder)</span>
             )}
           </div>
         </div>
@@ -690,13 +686,13 @@ function AdminAdventuresDashboard() {
       {/* ── 3. ADVENTURE CARDS GRID / LIST ─────────────────────────────────────── */}
       {filteredAndSortedSignatures.length === 0 ? (
         // ── 12. EMPTY STATE
-        <div className="rounded-xl border border-dashed border-border bg-background p-12 md:p-16 text-center space-y-4 max-w-xl mx-auto shadow-sm">
-          <div className="h-14 w-14 rounded-full bg-gold/10 text-gold flex items-center justify-center mx-auto">
+        <div className="rounded-lg border border-dashed border-border bg-background p-12 md:p-16 text-center space-y-4 max-w-xl mx-auto shadow-sm">
+          <div className="h-14 w-14 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
             <Compass className="w-7 h-7" />
           </div>
           {totalCount === 0 ? (
             <>
-              <h2 className="font-serif text-2xl text-foreground">Your adventure collection is empty</h2>
+              <h2 className="font-semibold text-lg text-foreground">Your adventure collection is empty</h2>
               <p className="text-sm text-foreground/65 max-w-md mx-auto leading-relaxed">
                 Create your first signature adventure and start building your collection.
               </p>
@@ -704,7 +700,7 @@ function AdminAdventuresDashboard() {
                 <Button
                   type="button"
                   onClick={() => navigate({ to: "/admin/adventures/$slug", params: { slug: "new" } })}
-                  className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-sm"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
                 >
                   <Plus className="w-4 h-4 mr-1.5" /> Create your first adventure
                 </Button>
@@ -712,7 +708,7 @@ function AdminAdventuresDashboard() {
             </>
           ) : (
             <>
-              <h2 className="font-serif text-2xl text-foreground">No matching adventures found</h2>
+              <h2 className="font-semibold text-lg text-foreground">No matching adventures found</h2>
               <p className="text-sm text-foreground/65 max-w-md mx-auto leading-relaxed">
                 We couldn't find any adventures matching your current search terms or filter criteria.
               </p>
@@ -749,12 +745,12 @@ function AdminAdventuresDashboard() {
                     setDragIdx(null);
                   }
                 }}
-                className={`group relative rounded-xl border bg-background overflow-hidden flex flex-col transition-all duration-200 hover:shadow-md ${
-                  dragIdx === idx ? "opacity-40 border-gold border-dashed" : "border-border"
+                className={`group relative rounded-lg border bg-background overflow-hidden flex flex-col transition-all duration-200 hover:shadow-md ${
+                  dragIdx === idx ? "opacity-40 border-primary border-dashed" : "border-border"
                 }`}
               >
                 {/* ── Card Image & Header Badges ── */}
-                <div className="relative aspect-[16/10] bg-cream overflow-hidden">
+                <div className="relative aspect-[16/10] bg-muted overflow-hidden">
                   {item.image ? (
                     <img
                       src={item.image}
@@ -764,9 +760,9 @@ function AdminAdventuresDashboard() {
                       style={{ objectPosition: `${item.focalX ?? 50}% ${item.focalY ?? 50}%` }}
                     />
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-foreground/35 bg-cream/70">
+                    <div className="w-full h-full flex flex-col items-center justify-center text-foreground/35 bg-muted/70">
                       <ImageIcon className="w-12 h-12 mb-2 stroke-1" />
-                      <span className="text-xs font-medium uppercase tracking-wider">No image set</span>
+                      <span className="text-xs font-medium capitalize">No image set</span>
                     </div>
                   )}
 
@@ -775,12 +771,12 @@ function AdminAdventuresDashboard() {
 
                   {/* Top-Left: Display order index & Drag Handle */}
                   <div className="absolute top-3.5 left-3.5 flex items-center gap-1.5 z-10">
-                    <span className="bg-black/70 backdrop-blur text-cream px-2.5 py-1 rounded-md text-[11px] font-mono font-medium shadow-sm">
+                    <span className="bg-black/70 backdrop-blur text-white px-2.5 py-1 rounded-md text-xs font-mono font-medium shadow-sm">
                       #{idx + 1}
                     </span>
                     {isDraggable && (
                       <span
-                        className="cursor-grab active:cursor-grabbing bg-black/70 backdrop-blur text-cream p-1.5 rounded-md hover:bg-black/90 transition-colors shadow-sm"
+                        className="cursor-grab active:cursor-grabbing bg-black/70 backdrop-blur text-white p-1.5 rounded-md hover:bg-black/90 transition-colors shadow-sm"
                         title="Drag card to reorder display position"
                       >
                         <GripVertical className="w-3.5 h-3.5" />
@@ -799,7 +795,7 @@ function AdminAdventuresDashboard() {
                       }
                       className={`p-1.5 rounded-md backdrop-blur transition-all shadow-sm ${
                         item.featured
-                          ? "bg-gold text-gold-foreground hover:bg-gold/90 ring-1 ring-gold"
+                          ? "bg-primary text-primary-foreground hover:bg-primary/90 ring-1 ring-primary"
                           : "bg-black/60 text-white/70 hover:text-white hover:bg-black/80"
                       }`}
                     >
@@ -808,9 +804,9 @@ function AdminAdventuresDashboard() {
 
                     {/* Status badge */}
                     <span
-                      className={`px-2.5 py-1 rounded-md text-[10px] tracking-[0.18em] uppercase font-semibold backdrop-blur shadow-sm ${
+                      className={`px-2.5 py-1 rounded-md text-xs capitalize font-semibold backdrop-blur shadow-sm ${
                         status === "published"
-                          ? "bg-forest text-forest-foreground"
+                          ? "bg-primary text-primary-foreground"
                           : status === "draft"
                             ? "bg-warning text-warning-foreground"
                             : "bg-foreground/50 text-background"
@@ -837,12 +833,12 @@ function AdminAdventuresDashboard() {
                   {/* Bottom Image Warnings */}
                   <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-1.5 z-10">
                     {missingImage && (
-                      <span className="inline-flex items-center gap-1 bg-destructive/90 text-destructive-foreground backdrop-blur px-2.5 py-0.5 rounded text-[10px] font-medium border border-destructive/30">
+                      <span className="inline-flex items-center gap-1 bg-destructive/90 text-destructive-foreground backdrop-blur px-2.5 py-0.5 rounded text-xs font-medium border border-destructive/30">
                         <AlertTriangle className="w-3 h-3 text-destructive-foreground" /> Missing image
                       </span>
                     )}
                     {missingAlt && (
-                      <span className="inline-flex items-center gap-1 bg-warning/90 text-warning-foreground backdrop-blur px-2.5 py-0.5 rounded text-[10px] font-medium border border-warning/30">
+                      <span className="inline-flex items-center gap-1 bg-warning/90 text-warning-foreground backdrop-blur px-2.5 py-0.5 rounded text-xs font-medium border border-warning/30">
                         <AlertTriangle className="w-3 h-3 text-warning-foreground" /> Alt text missing
                       </span>
                     )}
@@ -853,7 +849,7 @@ function AdminAdventuresDashboard() {
                 <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                   <div>
                     {/* Title */}
-                    <h3 className="font-serif text-xl md:text-2xl text-foreground leading-snug group-hover:text-gold transition-colors">
+                    <h3 className="font-semibold text-xl md:text-2xl text-foreground leading-snug group-hover:text-primary transition-colors">
                       <Link to="/admin/adventures/$slug" params={{ slug: item.slug }}>
                         {item.name || "Untitled Adventure"}
                       </Link>
@@ -871,7 +867,7 @@ function AdminAdventuresDashboard() {
                       {item.difficulty && (
                         <>
                           <span>·</span>
-                          <span className="text-gold font-medium">{item.difficulty}</span>
+                          <span className="text-primary font-medium">{item.difficulty}</span>
                         </>
                       )}
                       {item.terrain && (
@@ -896,7 +892,7 @@ function AdminAdventuresDashboard() {
                         {[...(item.experienceTypes || []), ...(item.travelStyles || [])].slice(0, 3).map((tag) => (
                           <span
                             key={tag}
-                            className="text-[10px] tracking-[0.15em] uppercase text-foreground/65 bg-cream px-2 py-0.5 rounded border border-border/60"
+                            className="text-xs capitalize text-foreground/65 bg-muted px-2 py-0.5 rounded border border-border/60"
                           >
                             {tag}
                           </span>
@@ -907,16 +903,16 @@ function AdminAdventuresDashboard() {
 
                   {/* ── Content Completeness Bar ── */}
                   <div className="pt-3 border-t border-border/60 space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-foreground/60 uppercase tracking-wider font-medium">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-foreground/60 capitalize font-medium">
                         Content completeness
                       </span>
                       <span
                         className={`font-semibold font-mono ${
                           completeness.percent >= 90
-                            ? "text-forest"
+                            ? "text-primary"
                             : completeness.percent >= 60
-                              ? "text-gold"
+                              ? "text-primary"
                               : "text-warning"
                         }`}
                       >
@@ -928,9 +924,9 @@ function AdminAdventuresDashboard() {
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${
                           completeness.percent >= 90
-                            ? "bg-forest"
+                            ? "bg-primary"
                             : completeness.percent >= 60
-                              ? "bg-gold"
+                              ? "bg-primary"
                               : "bg-warning"
                         }`}
                         style={{ width: `${completeness.percent}%` }}
@@ -944,11 +940,11 @@ function AdminAdventuresDashboard() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-8 px-3 text-xs border-border hover:bg-cream"
+                        className="h-8 px-3 text-xs border-border hover:bg-muted"
                         type="button"
                         onClick={() => navigate({ to: "/admin/adventures/$slug", params: { slug: item.slug } })}
                       >
-                        <Edit className="w-3.5 h-3.5 mr-1 text-gold" /> Edit
+                        <Edit className="w-3.5 h-3.5 mr-1 text-primary" /> Edit
                       </Button>
                     </div>
 
@@ -958,7 +954,7 @@ function AdminAdventuresDashboard() {
                         type="button"
                         onClick={() => moveTo(idx, idx - 1)}
                         disabled={isFirst}
-                        className="text-foreground/45 hover:text-foreground p-1.5 rounded hover:bg-cream disabled:opacity-20 disabled:hover:bg-transparent"
+                        className="text-foreground/45 hover:text-foreground p-1.5 rounded hover:bg-muted disabled:opacity-20 disabled:hover:bg-transparent"
                         aria-label="Move up"
                         title="Move up"
                       >
@@ -968,7 +964,7 @@ function AdminAdventuresDashboard() {
                         type="button"
                         onClick={() => moveTo(idx, idx + 1)}
                         disabled={isLast}
-                        className="text-foreground/45 hover:text-foreground p-1.5 rounded hover:bg-cream disabled:opacity-20 disabled:hover:bg-transparent"
+                        className="text-foreground/45 hover:text-foreground p-1.5 rounded hover:bg-muted disabled:opacity-20 disabled:hover:bg-transparent"
                         aria-label="Move down"
                         title="Move down"
                       >
@@ -984,13 +980,13 @@ function AdminAdventuresDashboard() {
       )}
 
       {/* ── 10. PAGE SETTINGS (Collapsible below adventure management) ───────── */}
-      <section className="mt-12 rounded-xl border border-border bg-background overflow-hidden shadow-sm">
-        <header className="px-6 py-5 border-b border-border bg-cream/50 flex flex-wrap items-center justify-between gap-4">
+      <section className="mt-12 rounded-lg border border-border bg-background overflow-hidden">
+        <header className="px-6 py-5 border-b border-border bg-muted/50 flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] tracking-[0.25em] uppercase font-semibold text-gold">CONFIGURATION</span>
+              <span className="text-xs capitalize font-semibold text-primary">Configuration</span>
             </div>
-            <h2 className="font-serif text-2xl text-foreground leading-tight mt-0.5">Page Settings</h2>
+            <h2 className="font-semibold text-lg text-foreground leading-tight mt-0.5">Page Settings</h2>
             <p className="text-xs text-foreground/60 mt-0.5">
               Customize the hero media, header text, and closing call-to-action for the public /adventures page.
             </p>
@@ -1014,7 +1010,7 @@ function AdminAdventuresDashboard() {
                 size="sm"
                 onClick={saveAll}
                 disabled={saving}
-                className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-sm text-xs"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm text-xs"
               >
                 {saving ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Save className="w-3.5 h-3.5 mr-1" />}
                 Save Page Settings
@@ -1029,14 +1025,14 @@ function AdminAdventuresDashboard() {
             <button
               type="button"
               onClick={() => setHeroOpen((o) => !o)}
-              className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-cream/30 transition-colors"
+              className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors"
             >
               <div className="flex items-center gap-3">
-                <div className="h-8 w-8 rounded bg-gold/10 text-gold flex items-center justify-center shrink-0">
+                <div className="h-8 w-8 rounded bg-primary/10 text-primary flex items-center justify-center shrink-0">
                   <ImageIcon className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-serif text-lg text-foreground leading-none">Hero Section & Copy</h3>
+                  <h3 className="font-semibold text-lg text-foreground leading-none">Hero Section & Copy</h3>
                   <p className="text-xs text-foreground/55 mt-1">
                     Background banner, focal point, and main headline shown at the top of /adventures.
                   </p>
@@ -1048,10 +1044,10 @@ function AdminAdventuresDashboard() {
             </button>
 
             {heroOpen && (
-              <div className="p-6 border-t border-border/50 bg-cream/10 space-y-6">
+              <div className="p-6 border-t border-border/50 bg-muted/10 space-y-6">
                 <div className="grid gap-6 md:grid-cols-2">
                   <div>
-                    <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+                    <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                       Hero background image
                     </Label>
                     <ManagedImageUpload
@@ -1069,7 +1065,7 @@ function AdminAdventuresDashboard() {
 
                   <div className="space-y-4">
                     <div>
-                      <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+                      <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                         Hero image alt text
                       </Label>
                       <Input
@@ -1080,7 +1076,7 @@ function AdminAdventuresDashboard() {
                     </div>
 
                     <div>
-                      <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+                      <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                         Eyebrow
                       </Label>
                       <Input
@@ -1091,7 +1087,7 @@ function AdminAdventuresDashboard() {
                     </div>
 
                     <div>
-                      <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+                      <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                         Headline
                       </Label>
                       <Textarea
@@ -1103,7 +1099,7 @@ function AdminAdventuresDashboard() {
                     </div>
 
                     <div>
-                      <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+                      <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                         Subhead
                       </Label>
                       <Textarea
@@ -1124,14 +1120,14 @@ function AdminAdventuresDashboard() {
             <button
               type="button"
               onClick={() => setCtaOpen((o) => !o)}
-              className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-cream/30 transition-colors"
+              className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-muted/30 transition-colors"
             >
               <div className="flex items-center gap-3">
-                <div className="h-8 w-8 rounded bg-gold/10 text-gold flex items-center justify-center shrink-0">
+                <div className="h-8 w-8 rounded bg-primary/10 text-primary flex items-center justify-center shrink-0">
                   <Megaphone className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-serif text-lg text-foreground leading-none">Closing Call-To-Action (CTA)</h3>
+                  <h3 className="font-semibold text-lg text-foreground leading-none">Closing Call-To-Action (CTA)</h3>
                   <p className="text-xs text-foreground/55 mt-1">
                     The final invitation and contact button at the bottom of the /adventures page.
                   </p>
@@ -1143,10 +1139,10 @@ function AdminAdventuresDashboard() {
             </button>
 
             {ctaOpen && (
-              <div className="p-6 border-t border-border/50 bg-cream/10">
+              <div className="p-6 border-t border-border/50 bg-muted/10">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+                    <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                       Eyebrow
                     </Label>
                     <Input
@@ -1156,7 +1152,7 @@ function AdminAdventuresDashboard() {
                   </div>
 
                   <div>
-                    <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+                    <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                       Button label
                     </Label>
                     <Input
@@ -1166,7 +1162,7 @@ function AdminAdventuresDashboard() {
                   </div>
 
                   <div className="sm:col-span-2">
-                    <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+                    <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                       Headline
                     </Label>
                     <Input
@@ -1176,7 +1172,7 @@ function AdminAdventuresDashboard() {
                   </div>
 
                   <div className="sm:col-span-2">
-                    <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+                    <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                       Body Copy
                     </Label>
                     <Textarea
@@ -1216,7 +1212,7 @@ function AdminAdventuresDashboard() {
               size="sm"
               onClick={saveAll}
               disabled={saving}
-              className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-sm text-xs"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm text-xs"
             >
               {saving ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Save className="w-3.5 h-3.5 mr-1" />}
               Save changes
@@ -1298,7 +1294,7 @@ function AdventureCardDropdown({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48 text-xs">
         <DropdownMenuItem onClick={onEdit} className="cursor-pointer">
-          <Edit className="w-3.5 h-3.5 mr-2 text-gold" />
+          <Edit className="w-3.5 h-3.5 mr-2 text-primary" />
           <span>Edit Adventure</span>
         </DropdownMenuItem>
 
@@ -1308,7 +1304,7 @@ function AdventureCardDropdown({
         </DropdownMenuItem>
 
         <DropdownMenuItem onClick={onToggleFeatured} className="cursor-pointer">
-          <Star className={`w-3.5 h-3.5 mr-2 ${adventure.featured ? "fill-gold text-gold" : "text-foreground/60"}`} />
+          <Star className={`w-3.5 h-3.5 mr-2 ${adventure.featured ? "fill-primary text-primary" : "text-foreground/60"}`} />
           <span>{adventure.featured ? "Unmark Featured" : "Mark as Featured"}</span>
         </DropdownMenuItem>
 
@@ -1320,9 +1316,9 @@ function AdventureCardDropdown({
           <DropdownMenuSubContent className="w-36 text-xs">
             <DropdownMenuItem
               onClick={() => onChangeStatus("published")}
-              className={`cursor-pointer ${currentStatus === "published" ? "font-semibold text-forest" : ""}`}
+              className={`cursor-pointer ${currentStatus === "published" ? "font-semibold text-primary" : ""}`}
             >
-              <span className="h-2 w-2 rounded-full bg-forest mr-2" />
+              <span className="h-2 w-2 rounded-full bg-primary mr-2" />
               <span>Published</span>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -1437,10 +1433,10 @@ function ManagedImageUpload({
 
       {/* Requirements bar */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] text-foreground/55">Recommended: {recommendedRatio}</p>
+        <p className="text-xs text-foreground/55">Recommended: {recommendedRatio}</p>
         <span
-          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${
-            altComplete ? "bg-forest/10 text-forest" : "bg-terracotta/10 text-terracotta"
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ${
+            altComplete ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive"
           }`}
         >
           {altComplete ? "Alt text ✓" : "Alt text needed"}
@@ -1472,7 +1468,7 @@ function ManagedImageUpload({
             >
               <X className="w-3.5 h-3.5 mr-1" /> Remove
             </Button>
-            <span className="ml-auto max-w-[55%] truncate text-[11px] text-foreground/50" title={value}>
+            <span className="ml-auto max-w-[55%] truncate text-xs text-foreground/50" title={value}>
               {fileMeta ? `${fileMeta.name} – ${humanSize(fileMeta.size)}` : value.split("/").pop()}
             </span>
           </div>
@@ -1493,7 +1489,7 @@ function ManagedImageUpload({
           }}
           disabled={busy}
           className={`flex w-full flex-col items-center justify-center gap-3 border-2 border-dashed rounded-lg px-6 py-8 text-center transition-colors ${
-            drag ? "border-gold bg-gold/5" : "border-border bg-muted/30 hover:border-gold hover:bg-gold/5"
+            drag ? "border-primary bg-primary/5" : "border-border bg-muted/30 hover:border-primary hover:bg-primary/5"
           }`}
         >
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-foreground/70">
@@ -1501,7 +1497,7 @@ function ManagedImageUpload({
           </div>
           <div>
             <p className="text-sm font-medium">Drop an image here or click to upload</p>
-            <p className="mt-1 text-[11px] text-foreground/50">PNG, JPG, WEBP, GIF, AVIF – up to 8MB</p>
+            <p className="mt-1 text-xs text-foreground/50">PNG, JPG, WEBP, GIF, AVIF – up to 8MB</p>
           </div>
         </button>
       )}
@@ -1522,7 +1518,7 @@ function ManagedImageUpload({
 
       {value && (
         <div className="space-y-2 pt-1">
-          <p className="text-[11px] font-medium text-foreground/60 tracking-[0.15em] uppercase">Focal point</p>
+          <p className="text-xs font-medium text-foreground/60 capitalize">Focal point</p>
           <FocalSlider label="Horizontal" value={focalX} onChange={(next) => onFocalChange?.(next, focalY)} />
           <FocalSlider label="Vertical" value={focalY} onChange={(next) => onFocalChange?.(focalX, next)} />
         </div>
@@ -1549,7 +1545,7 @@ function FocalSlider({ label, value, onChange }: { label: string; value: number;
     <div>
       <div className="mb-2 flex items-center justify-between gap-3">
         <p className="text-xs text-foreground/75">{label}</p>
-        <span className="text-[11px] tabular-nums text-foreground/50">{Math.round(value)}%</span>
+        <span className="text-xs tabular-nums text-foreground/50">{Math.round(value)}%</span>
       </div>
       <Slider value={[value]} min={0} max={100} step={1} onValueChange={([next]) => onChange(next ?? value)} />
     </div>

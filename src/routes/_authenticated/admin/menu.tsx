@@ -43,6 +43,9 @@ import {
   Outdent,
 } from "lucide-react";
 
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { Menu as HeaderIcon } from "lucide-react";
+
 export const Route = createFileRoute("/_authenticated/admin/menu")({
   component: MenuEditor,
 });
@@ -78,30 +81,22 @@ function MenuEditor() {
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
-        <div>
-          <h1 className="font-serif text-3xl">Menu &amp; Navigation</h1>
-          <p className="text-sm text-foreground/60 mt-1">
-            Edit the main menu, submenus, CTA and footer links. Save to see changes in the preview.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={reset}>
-            <RefreshCw className="w-4 h-4 mr-1" /> Reset
-          </Button>
-          <Button
-            onClick={() => mSave.mutate()}
-            disabled={mSave.isPending || isLoading}
-            className="bg-gold text-gold-foreground hover:bg-gold/90"
-          >
-            {mSave.isPending ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Save className="w-4 h-4 mr-1" />}
-            Save
-          </Button>
-        </div>
-      </div>
+      <AdminPageHeader
+        icon={HeaderIcon}
+        title="Menu & Navigation"
+        description="Edit the main menu, submenus, CTA and footer links. Save to see changes in the preview."
+      >
+        <Button variant="outline" onClick={reset}>
+          <RefreshCw /> Reset
+        </Button>
+        <Button onClick={() => mSave.mutate()} disabled={mSave.isPending || isLoading}>
+          {mSave.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+          Save
+        </Button>
+      </AdminPageHeader>
 
       {isLoading ? (
-        <div className="bg-background border border-border p-10 text-center text-foreground/60">
+        <div className="bg-background border border-border p-10 text-center text-foreground/60 rounded-lg">
           <Loader2 className="w-5 h-5 animate-spin inline mr-2" /> Loading…
         </div>
       ) : (
@@ -286,7 +281,7 @@ function MenuPreviewPanel({ savedAt }: { savedAt: number }) {
   return (
     <div className="border border-border bg-muted/30 flex flex-col min-h-[600px] sticky top-4">
       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border bg-background">
-        <div className="text-[11px] tracking-[0.2em] uppercase text-foreground/60">Preview · saved state</div>
+        <div className="text-xs capitalize text-foreground/60">Preview · saved state</div>
         <Button variant="ghost" size="sm" onClick={() => setNonce((n) => n + 1)}>
           <RefreshCw className="w-4 h-4" />
         </Button>
@@ -298,8 +293,8 @@ function MenuPreviewPanel({ savedAt }: { savedAt: number }) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-background border border-border p-5 sm:p-6">
-      <h2 className="font-serif text-xl mb-4">{title}</h2>
+    <div className="rounded-lg border bg-card p-5 sm:p-6">
+      <h2 className="text-base font-semibold mb-4">{title}</h2>
       {children}
     </div>
   );
@@ -512,7 +507,7 @@ function SortableMenuRow({
         <button
           type="button"
           aria-label={`Reorder ${row.item.label || "menu item"}`}
-          className="mt-1 cursor-grab active:cursor-grabbing rounded-md border border-border bg-cream/50 text-foreground/60 h-10 w-10 flex items-center justify-center"
+          className="mt-1 cursor-grab active:cursor-grabbing rounded-md border border-border bg-muted/50 text-foreground/60 h-10 w-10 flex items-center justify-center"
           {...attributes}
           {...listeners}
         >

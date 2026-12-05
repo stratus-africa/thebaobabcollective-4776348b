@@ -40,7 +40,7 @@ function MultiEditorTabs({ editors, tabLabel }: { editors: SubEditor[]; tabLabel
   return (
     <Tabs value={activeEditor} onValueChange={(v) => setActiveEditor(v as PageKey)} className="space-y-4">
       <div className="flex items-center gap-3">
-        <label className="text-xs font-semibold uppercase tracking-[0.2em] text-foreground/60 shrink-0">
+        <label className="text-xs font-semibold capitalize text-foreground/60 shrink-0">
           Sub-section
         </label>
         <Select value={activeEditor} onValueChange={(v) => setActiveEditor(v as PageKey)}>
@@ -53,7 +53,7 @@ function MultiEditorTabs({ editors, tabLabel }: { editors: SubEditor[]; tabLabel
               return (
                 <SelectItem key={ed.pageKey} value={ed.pageKey}>
                   <span className="flex items-center gap-2">
-                    {EdIcon && <EdIcon className="w-4 h-4 text-gold shrink-0" />}
+                    {EdIcon && <EdIcon className="w-4 h-4 text-primary shrink-0" />}
                     {ed.label}
                   </span>
                 </SelectItem>
@@ -670,6 +670,9 @@ const SECTIONS: Record<string, HubSection> = {
   },
 };
 
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { PanelsTopLeft as HeaderIcon } from "lucide-react";
+
 export const Route = createFileRoute("/_authenticated/admin/pages-hub/$section")({
   validateSearch: (search: Record<string, unknown>): { tab?: string } => ({
     tab: typeof search.tab === "string" ? search.tab : undefined,
@@ -699,16 +702,12 @@ function PagesHub() {
 
   return (
     <div>
-      <header className="mb-8">
-        <p className="text-[11px] tracking-[0.3em] uppercase text-foreground/60 mb-2">Admin · Pages</p>
-        <h1 className="font-serif text-3xl text-foreground">{cfg.title}</h1>
-        <p className="text-sm text-foreground/65 mt-1">{cfg.description}</p>
-      </header>
+      <AdminPageHeader icon={HeaderIcon} title={cfg.title} description={cfg.description} />
 
       <Tabs value={activeTab} onValueChange={handleTabChange} orientation="horizontal" className="flex flex-col gap-6">
         {/* Mobile Dropdown Selector (hidden on desktop) */}
         <div className="md:hidden flex items-center gap-3">
-          <label className="text-xs font-semibold uppercase tracking-[0.2em] text-foreground/60 shrink-0">
+          <label className="text-xs font-semibold capitalize text-foreground/60 shrink-0">
             Section
           </label>
           <Select value={activeTab} onValueChange={handleTabChange}>
@@ -721,7 +720,7 @@ function PagesHub() {
                 return (
                   <SelectItem key={t.value} value={t.value}>
                     <span className="flex items-center gap-2">
-                      <Icon className="w-4 h-4 text-gold shrink-0" />
+                      <Icon className="w-4 h-4 text-primary shrink-0" />
                       {t.label}
                     </span>
                   </SelectItem>
@@ -739,7 +738,7 @@ function PagesHub() {
               <TabsTrigger
                 key={t.value}
                 value={t.value}
-                className="shrink-0 justify-start gap-2 data-[state=active]:bg-cream data-[state=active]:text-foreground data-[state=active]:shadow-none border border-transparent data-[state=active]:border-border border-b-2 data-[state=active]:border-b-foreground px-4 py-2.5 rounded-none"
+                className="shrink-0 justify-start gap-2 rounded-none border-b-2 border-transparent bg-transparent px-4 py-2.5 text-muted-foreground data-[state=active]:border-b-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
               >
                 <Icon className="w-4 h-4" />
                 {t.label}

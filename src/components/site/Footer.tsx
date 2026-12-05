@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Instagram, Facebook, Linkedin, Twitter, Youtube, ArrowRight, Loader2 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { getPageContent } from "@/lib/page-content.functions";
 import { BaobabLogo } from "./Logo";
 import { subscribeNewsletter } from "@/lib/submissions.functions";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
@@ -17,7 +19,15 @@ export function Footer({ content }: { content?: FooterContent | null } = {}) {
   const subscribe = useServerFn(subscribeNewsletter);
   const { email: contactEmail, phone: contactPhone, phoneTel: contactPhoneTel, logoUrl } = useSiteSettings();
   const menu = useMenuConfig();
-  const base = { ...PAGE_DEFAULTS.footer, ...(content ?? {}) };
+  // Pages render <Footer /> without content, so the saved footer settings are loaded here.
+  const fetchFooter = useServerFn(getPageContent);
+  const { data: saved } = useQuery({
+    queryKey: ["page-content", "footer"],
+    queryFn: () => fetchFooter({ data: { key: "footer" } }),
+    staleTime: 5 * 60_000,
+    enabled: content == null,
+  });
+  const base = { ...PAGE_DEFAULTS.footer, ...(content ?? saved ?? {}) };
   const f: any = usePreviewMerge("footer", base);
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);

@@ -272,7 +272,7 @@ function AdminDestinationEdit() {
   if (isLoading && !isNew) {
     return (
       <div className="flex items-center gap-2 py-20 justify-center text-foreground/60">
-        <Loader2 className="w-5 h-5 animate-spin text-gold" /> Loading destination details…
+        <Loader2 className="w-5 h-5 animate-spin text-primary" /> Loading destination details…
       </div>
     );
   }
@@ -287,7 +287,7 @@ function AdminDestinationEdit() {
           <ArrowLeft className="w-4 h-4 mr-2" /> Back to Destinations
         </Button>
         <div className="rounded-lg border border-border bg-background p-8 text-center space-y-3">
-          <h2 className="font-serif text-2xl">Destination not found</h2>
+          <h2 className="font-semibold text-lg">Destination not found</h2>
           <p className="text-sm text-foreground/60">
             {(error as any)?.message ?? "The requested destination could not be loaded."}
           </p>
@@ -299,21 +299,21 @@ function AdminDestinationEdit() {
   return (
     <form onSubmit={handleSave} className="space-y-6 pb-12">
       {/* ── Top Bar Header ───────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-background p-5 md:p-6 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <Link
             to="/admin/content/$table"
             params={{ table: "destinations" }}
-            className="inline-flex items-center gap-1.5 text-xs text-foreground/60 hover:text-gold transition-colors font-medium mb-1"
+            className="inline-flex items-center gap-1.5 text-xs text-foreground/60 hover:text-primary transition-colors font-medium mb-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Destinations
           </Link>
           <div className="flex items-center gap-3">
-            <h1 className="font-serif text-3xl text-foreground">{isNew ? "New Destination" : "Edit Destination"}</h1>
+            <h1 className="font-semibold text-xl text-foreground">{isNew ? "New Destination" : "Edit Destination"}</h1>
             {!isNew && (
               <Badge
                 variant={form.published ? "default" : "secondary"}
-                className={form.published ? "bg-forest text-forest-foreground" : ""}
+                className={form.published ? "bg-primary text-primary-foreground" : ""}
               >
                 {form.published ? "Active" : "Draft"}
               </Badge>
@@ -322,7 +322,7 @@ function AdminDestinationEdit() {
           {!isNew && form.slug && (
             <div className="flex items-center gap-2 text-xs text-foreground/60 pt-1">
               <span className="font-medium text-foreground/75">Permalink:</span>
-              <code className="bg-cream px-1.5 py-0.5 rounded text-foreground/80 font-mono text-[11px]">
+              <code className="bg-muted px-1.5 py-0.5 rounded text-foreground/80 font-mono text-xs">
                 /destinations/{form.slug}
               </code>
             </div>
@@ -340,7 +340,6 @@ function AdminDestinationEdit() {
           <Button
             type="submit"
             disabled={mUpsert.isPending}
-            className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-sm"
           >
             {mUpsert.isPending ? (
               <>
@@ -360,9 +359,9 @@ function AdminDestinationEdit() {
         {/* ── Main Content Area (Left: 7/12 or 8/12) ─────────────────────────── */}
         <div className="space-y-6 min-w-0 lg:col-span-7 xl:col-span-8">
           {/* Destination Title / Name & Short Description */}
-          <div className="rounded-lg border border-border bg-background p-6 shadow-sm space-y-4">
+          <div className="rounded-lg border border-border bg-background p-6 space-y-4">
             <div>
-              <Label className="mb-2 block text-[11px] tracking-[0.2em] uppercase text-foreground/60 font-semibold">
+              <Label className="mb-2 block text-xs capitalize text-foreground/60 font-semibold">
                 Destination Name <span className="text-destructive">*</span>
               </Label>
               <Input
@@ -376,12 +375,12 @@ function AdminDestinationEdit() {
                   }));
                 }}
                 placeholder="e.g. Maasai Mara"
-                className="font-serif text-xl md:text-2xl h-12"
+                className="font-semibold text-xl md:text-2xl h-12"
               />
             </div>
 
             <div>
-              <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60 font-semibold">
+              <Label className="mb-1.5 block text-xs capitalize text-foreground/60 font-semibold">
                 Short Editorial Description (1–2 sentences for index cards)
               </Label>
               <Textarea
@@ -395,11 +394,11 @@ function AdminDestinationEdit() {
           </div>
 
           {/* "Best For" Experience Categories */}
-          <section className="rounded-lg border border-border bg-background overflow-hidden shadow-sm">
-            <header className="px-6 py-4 border-b border-border bg-cream/50 flex items-center justify-between">
+          <section className="rounded-lg border border-border bg-background overflow-hidden">
+            <header className="px-6 py-4 border-b border-border bg-muted/50 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <Sparkles className="w-4 h-4 text-gold" />
-                <h2 className="font-serif text-lg leading-none">"Best For" Tags & Travel Styles</h2>
+                <Sparkles className="w-4 h-4 text-primary" />
+                <h2 className="font-semibold text-lg leading-none">"Best For" Tags & Travel Styles</h2>
               </div>
               <span className="text-xs text-foreground/55">Used in dynamic category filtering</span>
             </header>
@@ -412,13 +411,13 @@ function AdminDestinationEdit() {
                       key={cat.id}
                       type="button"
                       onClick={() => toggleBestFor(cat.id)}
-                      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold tracking-wider uppercase transition-all ${
+                      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold capitalize transition-all ${
                         isChecked
-                          ? "bg-forest text-cream ring-2 ring-forest ring-offset-2 ring-offset-background"
-                          : "bg-cream/60 text-foreground/75 border border-border hover:border-gold"
+                          ? "bg-primary text-white ring-2 ring-primary ring-offset-2 ring-offset-background"
+                          : "bg-muted/60 text-foreground/75 border border-border hover:border-primary"
                       }`}
                     >
-                      {isChecked && <Check className="w-3.5 h-3.5 text-gold" />}
+                      {isChecked && <Check className="w-3.5 h-3.5 text-primary" />}
                       <span>{cat.label}</span>
                     </button>
                   );
@@ -428,14 +427,14 @@ function AdminDestinationEdit() {
           </section>
 
           {/* Seasonality & Monthly Guide */}
-          <section className="rounded-lg border border-border bg-background overflow-hidden shadow-sm">
-            <header className="px-6 py-4 border-b border-border bg-cream/50 flex items-center gap-2.5">
-              <Calendar className="w-4 h-4 text-gold" />
-              <h2 className="font-serif text-lg leading-none">Best Time to Visit & Seasonal Calendar</h2>
+          <section className="rounded-lg border border-border bg-background overflow-hidden">
+            <header className="px-6 py-4 border-b border-border bg-muted/50 flex items-center gap-2.5">
+              <Calendar className="w-4 h-4 text-primary" />
+              <h2 className="font-semibold text-lg leading-none">Best Time to Visit & Seasonal Calendar</h2>
             </header>
             <div className="p-6 space-y-4">
               <div>
-                <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+                <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                   Best Season Summary String
                 </Label>
                 <Input
@@ -447,7 +446,7 @@ function AdminDestinationEdit() {
 
               {/* Peak Months */}
               <div className="space-y-2 pt-2 border-t border-border/60">
-                <Label className="block text-[11px] tracking-[0.2em] uppercase text-forest font-semibold">
+                <Label className="block text-xs capitalize text-primary font-semibold">
                   Peak / Best Months
                 </Label>
                 <div className="flex flex-wrap gap-1.5">
@@ -458,10 +457,10 @@ function AdminDestinationEdit() {
                         key={m}
                         type="button"
                         onClick={() => toggleBestMonth(m)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold tracking-wider uppercase transition-colors ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
                           active
-                            ? "bg-forest text-cream"
-                            : "bg-cream text-foreground/60 border border-border hover:border-forest"
+                            ? "bg-primary text-white"
+                            : "bg-muted text-foreground/60 border border-border hover:border-primary"
                         }`}
                       >
                         {m}
@@ -473,7 +472,7 @@ function AdminDestinationEdit() {
 
               {/* Also Good Months */}
               <div className="space-y-2 pt-2">
-                <Label className="block text-[11px] tracking-[0.2em] uppercase text-gold font-semibold">
+                <Label className="block text-xs capitalize text-primary font-semibold">
                   Also Good Months
                 </Label>
                 <div className="flex flex-wrap gap-1.5">
@@ -484,10 +483,10 @@ function AdminDestinationEdit() {
                         key={m}
                         type="button"
                         onClick={() => toggleAlsoGoodMonth(m)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold tracking-wider uppercase transition-colors ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
                           active
-                            ? "bg-gold text-gold-foreground"
-                            : "bg-cream text-foreground/60 border border-border hover:border-gold"
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-foreground/60 border border-border hover:border-primary"
                         }`}
                       >
                         {m}
@@ -500,11 +499,11 @@ function AdminDestinationEdit() {
           </section>
 
           {/* Description (Rich Text) */}
-          <section className="rounded-lg border border-border bg-background overflow-hidden shadow-sm">
-            <header className="px-6 py-4 border-b border-border bg-cream/50 flex items-center justify-between">
+          <section className="rounded-lg border border-border bg-background overflow-hidden">
+            <header className="px-6 py-4 border-b border-border bg-muted/50 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <Sparkles className="w-4 h-4 text-gold" />
-                <h2 className="font-serif text-lg leading-none">Full Description & Story</h2>
+                <Sparkles className="w-4 h-4 text-primary" />
+                <h2 className="font-semibold text-lg leading-none">Full Description & Story</h2>
               </div>
             </header>
             <div className="p-6">
@@ -521,19 +520,19 @@ function AdminDestinationEdit() {
         {/* ── Sidebar Area (Right: 5/12 or 4/12) ──────────────────────────── */}
         <aside className="space-y-6 min-w-0 lg:col-span-5 xl:col-span-4">
           {/* Publish / Status Box */}
-          <div className="rounded-lg border border-border bg-background overflow-hidden shadow-sm">
-            <header className="px-5 py-3.5 border-b border-border bg-cream/50 flex items-center justify-between">
-              <h3 className="font-serif text-base">Publish</h3>
+          <div className="rounded-lg border border-border bg-background overflow-hidden">
+            <header className="px-5 py-3.5 border-b border-border bg-muted/50 flex items-center justify-between">
+              <h3 className="font-semibold text-base">Publish</h3>
               <Badge
                 variant={form.published ? "default" : "secondary"}
-                className={form.published ? "bg-forest text-forest-foreground" : ""}
+                className={form.published ? "bg-primary text-primary-foreground" : ""}
               >
                 {form.published ? "Published" : "Draft"}
               </Badge>
             </header>
             <div className="p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-foreground/60 uppercase tracking-wider">Status</span>
+                <span className="text-xs text-foreground/60 capitalize">Status</span>
                 <label className="flex items-center gap-2 text-sm cursor-pointer font-medium">
                   <Checkbox checked={form.published} onCheckedChange={(v) => patch("published", !!v)} id="published" />
                   <span>Active / Published</span>
@@ -541,7 +540,7 @@ function AdminDestinationEdit() {
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-border/60">
-                <span className="text-xs text-foreground/60 uppercase tracking-wider">Iconic / Featured</span>
+                <span className="text-xs text-foreground/60 capitalize">Iconic / Featured</span>
                 <label className="flex items-center gap-2 text-xs cursor-pointer font-medium">
                   <Checkbox checked={!!form.featured} onCheckedChange={(v) => patch("featured", !!v)} id="featured" />
                   <span>Highlight on Index</span>
@@ -549,7 +548,7 @@ function AdminDestinationEdit() {
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-border/60">
-                <span className="text-xs text-foreground/60 uppercase tracking-wider">Sort Order</span>
+                <span className="text-xs text-foreground/60 capitalize">Sort Order</span>
                 <div className="relative w-24">
                   <Hash className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-foreground/40" />
                   <Input
@@ -562,7 +561,7 @@ function AdminDestinationEdit() {
               </div>
 
               {form.created_at && (
-                <div className="pt-2 border-t border-border/60 text-[11px] text-foreground/50 space-y-1">
+                <div className="pt-2 border-t border-border/60 text-xs text-foreground/50 space-y-1">
                   <div>Created: {new Date(form.created_at).toLocaleDateString()}</div>
                   {form.updated_at && <div>Updated: {new Date(form.updated_at).toLocaleDateString()}</div>}
                 </div>
@@ -572,7 +571,7 @@ function AdminDestinationEdit() {
                 <Button
                   type="submit"
                   disabled={mUpsert.isPending}
-                  className="w-full bg-gold text-gold-foreground hover:bg-gold/90 shadow-sm cursor-pointer"
+                  className="w-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm cursor-pointer"
                 >
                   {mUpsert.isPending ? (
                     <>
@@ -603,10 +602,10 @@ function AdminDestinationEdit() {
           </div>
 
           {/* Featured Image Box */}
-          <div className="rounded-lg border border-border bg-background overflow-hidden shadow-sm">
-            <header className="px-5 py-3.5 border-b border-border bg-cream/50 flex items-center gap-2">
-              <ImageIcon className="w-4 h-4 text-gold" />
-              <h3 className="font-serif text-base">Hero Image</h3>
+          <div className="rounded-lg border border-border bg-background overflow-hidden">
+            <header className="px-5 py-3.5 border-b border-border bg-muted/50 flex items-center gap-2">
+              <ImageIcon className="w-4 h-4 text-primary" />
+              <h3 className="font-semibold text-base">Hero Image</h3>
             </header>
             <div className="p-5">
               <ImageUploader
@@ -618,9 +617,9 @@ function AdminDestinationEdit() {
           </div>
 
           {/* Featured Trips & Activities */}
-          <section className="rounded-lg border border-border bg-background overflow-hidden shadow-sm">
-            <header className="px-6 py-4 border-b border-border bg-cream/50">
-              <h2 className="font-serif text-lg leading-none">Featured Trips & Activities</h2>
+          <section className="rounded-lg border border-border bg-background overflow-hidden">
+            <header className="px-6 py-4 border-b border-border bg-muted/50">
+              <h2 className="font-semibold text-lg leading-none">Featured Trips & Activities</h2>
               <p className="text-xs text-foreground/55 mt-1">
                 List the signature highlights or trips for this destination (one per line).
               </p>
@@ -650,7 +649,7 @@ function AdminDestinationEdit() {
                           form.featured_trips.filter((_, i) => i !== idx),
                         )
                       }
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-cream/40 px-3 py-1 text-xs text-foreground/75 hover:border-destructive hover:text-destructive transition-colors"
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-3 py-1 text-xs text-foreground/75 hover:border-destructive hover:text-destructive transition-colors"
                       title="Click to remove"
                     >
                       <span>{trip}</span>
@@ -663,14 +662,14 @@ function AdminDestinationEdit() {
           </section>
 
           {/* Location, Category & Coordinates Box */}
-          <div className="rounded-lg border border-border bg-background overflow-hidden shadow-sm">
-            <header className="px-5 py-3.5 border-b border-border bg-cream/50 flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-gold" />
-              <h3 className="font-serif text-base">Location & Geography</h3>
+          <div className="rounded-lg border border-border bg-background overflow-hidden">
+            <header className="px-5 py-3.5 border-b border-border bg-muted/50 flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-primary" />
+              <h3 className="font-semibold text-base">Location & Geography</h3>
             </header>
             <div className="p-5 space-y-4">
               <div>
-                <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+                <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                   Country
                 </Label>
                 <Input
@@ -681,7 +680,7 @@ function AdminDestinationEdit() {
               </div>
 
               <div>
-                <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">Region</Label>
+                <Label className="mb-1.5 block text-xs capitalize text-foreground/60">Region</Label>
                 <Select value={form.region || "Southern Kenya"} onValueChange={(val) => patch("region", val)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select region" />
@@ -698,7 +697,7 @@ function AdminDestinationEdit() {
               </div>
 
               <div>
-                <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+                <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                   Discovery Category
                 </Label>
                 <Select
@@ -719,16 +718,16 @@ function AdminDestinationEdit() {
               {/* Coordinates for Interactive Map */}
               <div className="space-y-3 pt-3 border-t border-border/60">
                 <div className="flex items-center justify-between gap-2">
-                  <Label className="block text-[11px] tracking-[0.2em] uppercase text-forest font-bold">
+                  <Label className="block text-xs capitalize text-primary font-bold">
                     Pin Coordinates
                   </Label>
                   {form.latitude != null && form.longitude != null && (
-                    <span className="text-[10px] font-mono bg-cream px-2 py-0.5 rounded text-foreground/70 border border-border">
+                    <span className="text-xs font-mono bg-muted px-2 py-0.5 rounded text-foreground/70 border border-border">
                       {Number(form.latitude).toFixed(3)}, {Number(form.longitude).toFixed(3)}
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-foreground/60 leading-snug">
+                <p className="text-xs text-foreground/60 leading-snug">
                   Drag the pin on the map or click to position this destination visually across Kenya.
                 </p>
 
@@ -745,7 +744,7 @@ function AdminDestinationEdit() {
 
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>
-                    <Label className="mb-1 block text-[10px] tracking-wider uppercase text-foreground/60">
+                    <Label className="mb-1 block text-xs capitalize text-foreground/60">
                       Latitude
                     </Label>
                     <Input
@@ -758,7 +757,7 @@ function AdminDestinationEdit() {
                     />
                   </div>
                   <div>
-                    <Label className="mb-1 block text-[10px] tracking-wider uppercase text-foreground/60">
+                    <Label className="mb-1 block text-xs capitalize text-foreground/60">
                       Longitude
                     </Label>
                     <Input
@@ -776,14 +775,14 @@ function AdminDestinationEdit() {
           </div>
 
           {/* URL Slug & Attributes */}
-          <div className="rounded-lg border border-border bg-background overflow-hidden shadow-sm">
-            <header className="px-5 py-3.5 border-b border-border bg-cream/50 flex items-center gap-2">
-              <Globe className="w-4 h-4 text-gold" />
-              <h3 className="font-serif text-base">Permalink & Slug</h3>
+          <div className="rounded-lg border border-border bg-background overflow-hidden">
+            <header className="px-5 py-3.5 border-b border-border bg-muted/50 flex items-center gap-2">
+              <Globe className="w-4 h-4 text-primary" />
+              <h3 className="font-semibold text-base">Permalink & Slug</h3>
             </header>
             <div className="p-5 space-y-4">
               <div>
-                <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+                <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                   URL Slug
                 </Label>
                 <Input
@@ -792,8 +791,8 @@ function AdminDestinationEdit() {
                   placeholder="e.g. maasai-mara"
                   className="text-xs font-mono"
                 />
-                <p className="text-[11px] text-foreground/50 mt-1">
-                  Defines the URL at <code className="text-[10px]">/destinations/{form.slug || "slug"}</code>
+                <p className="text-xs text-foreground/50 mt-1">
+                  Defines the URL at <code className="text-xs">/destinations/{form.slug || "slug"}</code>
                 </p>
               </div>
             </div>
@@ -906,13 +905,13 @@ function DestinationPinLocator({
   };
 
   return (
-    <div className="space-y-3 bg-muted/40 rounded-xl p-3 border border-border">
+    <div className="space-y-3 bg-muted/40 rounded-lg p-3 border border-border">
       <div
         ref={setContainerEl}
         onClick={handleContainerClick}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        className="relative w-full overflow-hidden rounded-lg bg-forest cursor-crosshair select-none ring-1 ring-border/50 shadow-inner"
+        className="relative w-full overflow-hidden rounded-lg bg-primary cursor-crosshair select-none ring-1 ring-border/50 shadow-inner"
         style={{ aspectRatio: "1 / 0.85" }}
       >
         {/* Map Background */}
@@ -948,15 +947,15 @@ function DestinationPinLocator({
             title={`Drag to reposition ${name}`}
           >
             {/* Pulsing ring */}
-            <span className="absolute -inset-2 rounded-full bg-gold/50 animate-ping pointer-events-none" />
+            <span className="absolute -inset-2 rounded-full bg-primary/50 animate-ping pointer-events-none" />
 
             {/* Pin Badge */}
-            <div className="w-8 h-8 rounded-full bg-gold text-gold-foreground flex items-center justify-center shadow-2xl ring-4 ring-forest ring-offset-2 ring-offset-forest group-hover:scale-110 transition-transform">
+            <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-2xl ring-4 ring-primary ring-offset-2 ring-offset-forest group-hover:scale-110 transition-transform">
               <Move className="w-4 h-4" />
             </div>
 
             {/* Name label */}
-            <div className="mt-1 whitespace-nowrap bg-forest text-cream text-[10px] font-bold px-2 py-0.5 rounded-full shadow border border-gold/40">
+            <div className="mt-1 whitespace-nowrap bg-primary text-white text-xs font-bold px-2 py-0.5 rounded-full shadow border border-primary/40">
               {name || "Pin"}
             </div>
           </button>
@@ -965,7 +964,7 @@ function DestinationPinLocator({
 
       {/* Preset Buttons */}
       <div className="flex flex-wrap items-center gap-1.5 pt-1">
-        <span className="text-[10px] tracking-wider uppercase text-foreground/50 font-semibold pr-1">
+        <span className="text-xs capitalize text-foreground/50 font-semibold pr-1">
           Quick Presets:
         </span>
         {[
@@ -982,7 +981,7 @@ function DestinationPinLocator({
             key={preset.label}
             type="button"
             onClick={() => onChange(preset.lat, preset.lng)}
-            className="text-[10px] px-2 py-1 rounded bg-background hover:bg-gold hover:text-gold-foreground border border-border transition-colors cursor-pointer"
+            className="text-xs px-2 py-1 rounded bg-background hover:bg-primary hover:text-primary-foreground border border-border transition-colors cursor-pointer"
           >
             {preset.label}
           </button>

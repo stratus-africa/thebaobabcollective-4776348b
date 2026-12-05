@@ -246,7 +246,7 @@ export function RichTextEditor({
         role="toolbar"
         aria-label={mode === "advanced" ? "Rich text editor toolbar — advanced" : "Rich text editor toolbar"}
         aria-controls={undefined}
-        className="flex flex-wrap items-center gap-1 px-2 py-1.5 border-b border-border bg-cream/40"
+        className="flex flex-wrap items-center gap-1 px-2 py-1.5 border-b border-border bg-muted/40"
       >
         <ToolbarBtn onClick={() => exec("bold")} title="Bold" ariaLabel="Bold" disabled={busy}><Bold className="w-3.5 h-3.5" /></ToolbarBtn>
         <ToolbarBtn onClick={() => exec("italic")} title="Italic" ariaLabel="Italic" disabled={busy}><Italic className="w-3.5 h-3.5" /></ToolbarBtn>
@@ -265,7 +265,7 @@ export function RichTextEditor({
           disabled={busy}
           title="Font size"
           aria-label="Font size"
-          className="h-7 rounded border border-border bg-background px-1.5 text-[11px] text-foreground/80 focus-visible:outline-2 focus-visible:outline-gold"
+          className="h-7 rounded border border-border bg-background px-1.5 text-xs text-foreground/80 focus-visible:outline-2 focus-visible:outline-primary"
         >
           <option value="">Size</option>
           <option value="xs">Extra small</option>
@@ -296,7 +296,7 @@ export function RichTextEditor({
               {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
             </ToolbarBtn>
             <ToolbarBtn onClick={insertImageByUrl} title="Insert image by URL" ariaLabel="Insert image by URL" disabled={busy}>
-              <span className="text-[10px] font-semibold tracking-wider">URL</span>
+              <span className="text-xs font-semibold">URL</span>
             </ToolbarBtn>
             <ToolbarBtn onClick={() => exec("removeFormat")} title="Clear formatting" ariaLabel="Clear formatting" disabled={busy}>
               <RemoveFormatting className="w-3.5 h-3.5" />
@@ -306,9 +306,9 @@ export function RichTextEditor({
           </>
         )}
 
-        <div className="ml-auto flex items-center gap-3 text-[10px] text-foreground/50">
+        <div className="ml-auto flex items-center gap-3 text-xs text-foreground/50">
           {showRestored && (
-            <button type="button" onClick={clearDraft} className="underline hover:text-foreground focus-visible:outline-2 focus-visible:outline-gold">
+            <button type="button" onClick={clearDraft} className="underline hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary">
               Restored draft · clear
             </button>
           )}
@@ -316,7 +316,7 @@ export function RichTextEditor({
           <button
             type="button"
             onClick={() => setMode((m) => (m === "simple" ? "advanced" : "simple"))}
-            className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-1 text-[10px] tracking-wider uppercase text-foreground/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-gold"
+            className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-1 text-xs capitalize text-foreground/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
             title={mode === "simple" ? "Switch to advanced toolbar" : "Switch to simple toolbar"}
             aria-label={mode === "simple" ? "Switch to advanced toolbar" : "Switch to simple toolbar"}
             aria-pressed={mode === "advanced"}
@@ -336,10 +336,10 @@ export function RichTextEditor({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={uploadProgress ?? undefined}
-          className="h-1 w-full bg-cream/60 overflow-hidden"
+          className="h-1 w-full bg-muted/60 overflow-hidden"
         >
           <div
-            className="h-full bg-gold transition-[width] duration-200 ease-out"
+            className="h-full bg-primary transition-[width] duration-200 ease-out"
             style={{ width: uploadProgress != null ? `${uploadProgress}%` : "35%" }}
           />
         </div>
@@ -372,12 +372,12 @@ export function RichTextEditor({
           emit();
         }}
         suppressContentEditableWarning
-        className="p-3 text-sm leading-relaxed outline-none prose-sm max-w-none [&_h2]:font-serif [&_h2]:text-lg [&_h2]:mt-3 [&_h3]:font-serif [&_h3]:text-base [&_h3]:mt-2 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-gold [&_blockquote]:pl-3 [&_blockquote]:italic [&_a]:text-gold [&_a]:underline [&_img]:my-2 [&_img]:max-w-full [&_img]:h-auto"
+        className="p-3 text-sm leading-relaxed outline-none prose-sm max-w-none [&_h2]:font-semibold [&_h2]:text-lg [&_h2]:mt-3 [&_h3]:font-semibold [&_h3]:text-base [&_h3]:mt-2 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-primary [&_blockquote]:pl-3 [&_blockquote]:italic [&_a]:text-primary [&_a]:underline [&_img]:my-2 [&_img]:max-w-full [&_img]:h-auto"
         data-placeholder={placeholder}
         style={{ minHeight }}
       />
       {busy && (
-        <p className="px-3 pb-2 text-[11px] text-foreground/60" aria-live="polite">
+        <p className="px-3 pb-2 text-xs text-foreground/60" aria-live="polite">
           {uploading ? "Uploading image…" : "Inserting link…"}
         </p>
       )}
@@ -398,7 +398,7 @@ function ToolbarBtn({
       aria-label={ariaLabel ?? title}
       disabled={disabled}
       onMouseDown={(e) => { e.preventDefault(); if (!disabled) onClick(); }}
-      className="p-1.5 rounded hover:bg-background text-foreground/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 disabled:cursor-not-allowed"
+      className="p-1.5 rounded hover:bg-background text-foreground/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40 disabled:cursor-not-allowed"
     >
       {children}
     </button>

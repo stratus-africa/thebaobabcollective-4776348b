@@ -121,21 +121,20 @@ function AdminAdventureEditor() {
 
   return (
     <div className="space-y-6 pb-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-background p-5 md:p-6 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <Link
             to="/admin/adventures"
-            className="inline-flex items-center gap-1.5 text-xs text-foreground/60 hover:text-gold transition-colors font-medium mb-1"
+            className="inline-flex items-center gap-1.5 text-xs text-foreground/60 hover:text-primary transition-colors font-medium mb-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Adventures
           </Link>
-          <h1 className="font-serif text-3xl text-foreground">{isNew ? "New Adventure" : "Edit Adventure"}</h1>
+          <h1 className="font-semibold text-xl text-foreground">{isNew ? "New Adventure" : "Edit Adventure"}</h1>
         </div>
 
         <Button
           onClick={handleSave}
           disabled={saving}
-          className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-sm"
         >
           {saving ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
           {saving ? "Saving…" : "Save Adventure"}
@@ -143,9 +142,9 @@ function AdminAdventureEditor() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-lg border border-border bg-background p-6 shadow-sm space-y-4">
+        <div className="rounded-lg border border-border bg-background p-6 space-y-4">
           <div>
-            <Label className="mb-2 block text-[11px] tracking-[0.2em] uppercase text-foreground/60 font-semibold">
+            <Label className="mb-2 block text-xs capitalize text-foreground/60 font-semibold">
               Adventure Name
             </Label>
             <Input
@@ -157,11 +156,11 @@ function AdminAdventureEditor() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">Region</Label>
+              <Label className="mb-1.5 block text-xs capitalize text-foreground/60">Region</Label>
               <Input value={draft.region} onChange={(e) => onChange("region", e.target.value)} placeholder="Kenya" />
             </div>
             <div>
-              <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">Terrain</Label>
+              <Label className="mb-1.5 block text-xs capitalize text-foreground/60">Terrain</Label>
               <Input
                 value={draft.terrain}
                 onChange={(e) => onChange("terrain", e.target.value)}
@@ -172,11 +171,11 @@ function AdminAdventureEditor() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">Nights</Label>
+              <Label className="mb-1.5 block text-xs capitalize text-foreground/60">Nights</Label>
               <Input value={draft.nights} onChange={(e) => onChange("nights", e.target.value)} placeholder="7 nights" />
             </div>
             <div>
-              <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+              <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                 Difficulty
               </Label>
               <Input
@@ -188,7 +187,7 @@ function AdminAdventureEditor() {
           </div>
 
           <div>
-            <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">Slug</Label>
+            <Label className="mb-1.5 block text-xs capitalize text-foreground/60">Slug</Label>
             <Input
               value={draft.slug}
               onChange={(e) => onChange("slug", e.target.value)}
@@ -197,7 +196,7 @@ function AdminAdventureEditor() {
           </div>
 
           <div>
-            <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+            <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
               Short Description
             </Label>
             <Textarea
@@ -209,7 +208,7 @@ function AdminAdventureEditor() {
           </div>
 
           <div>
-            <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+            <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
               Full Description
             </Label>
             <Textarea
@@ -221,16 +220,16 @@ function AdminAdventureEditor() {
           </div>
         </div>
 
-        <div className="rounded-lg border border-border bg-background p-6 shadow-sm space-y-4">
+        <div className="rounded-lg border border-border bg-background p-6 space-y-4">
           {/* Hero Image Preview & Picker */}
           <div className="space-y-3">
-            <Label className="mb-2 block text-[11px] tracking-[0.2em] uppercase text-foreground/60 font-semibold">
+            <Label className="mb-2 block text-xs capitalize text-foreground/60 font-semibold">
               Hero Image
             </Label>
 
             {/* Image Preview */}
             {draft.image && (
-              <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border/50 bg-cream/40">
+              <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border/50 bg-muted/40">
                 <img src={draft.image} alt={draft.imageAlt || draft.name} className="w-full h-full object-cover" />
                 <button
                   type="button"
@@ -247,7 +246,7 @@ function AdminAdventureEditor() {
             <button
               type="button"
               onClick={() => setMediaPickerOpen(true)}
-              className="w-full flex items-center justify-center gap-2 rounded-lg border border-dashed border-border/60 hover:border-gold hover:bg-cream/40 bg-background px-4 py-3 text-sm font-medium text-foreground/70 hover:text-gold transition-colors"
+              className="w-full flex items-center justify-center gap-2 rounded-lg border border-dashed border-border/60 hover:border-primary hover:bg-muted/40 bg-background px-4 py-3 text-sm font-medium text-foreground/70 hover:text-primary transition-colors"
             >
               <Upload className="w-4 h-4" />
               Choose from Media Library
@@ -264,7 +263,7 @@ function AdminAdventureEditor() {
 
             {/* Manual URL Input */}
             <div className="space-y-2">
-              <label className="text-[10px] tracking-[0.15em] uppercase text-foreground/50 font-semibold">
+              <label className="text-xs capitalize text-foreground/50 font-semibold">
                 Or paste URL directly
               </label>
               <Input
@@ -276,7 +275,7 @@ function AdminAdventureEditor() {
           </div>
 
           <div>
-            <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+            <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
               Hero Alt Text
             </Label>
             <Input
@@ -287,7 +286,7 @@ function AdminAdventureEditor() {
           </div>
 
           <div>
-            <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">Status</Label>
+            <Label className="mb-1.5 block text-xs capitalize text-foreground/60">Status</Label>
             <Input
               value={draft.status ?? "draft"}
               onChange={(e) => onChange("status", e.target.value as AdventuresSignature["status"])}
@@ -296,7 +295,7 @@ function AdminAdventureEditor() {
           </div>
 
           <div>
-            <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">Highlights</Label>
+            <Label className="mb-1.5 block text-xs capitalize text-foreground/60">Highlights</Label>
             <Textarea
               rows={4}
               value={(draft.highlights ?? []).join("\n")}
@@ -315,7 +314,7 @@ function AdminAdventureEditor() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">Included</Label>
+              <Label className="mb-1.5 block text-xs capitalize text-foreground/60">Included</Label>
               <Textarea
                 rows={4}
                 value={(draft.included ?? []).join("\n")}
@@ -332,7 +331,7 @@ function AdminAdventureEditor() {
               />
             </div>
             <div>
-              <Label className="mb-1.5 block text-[11px] tracking-[0.2em] uppercase text-foreground/60">
+              <Label className="mb-1.5 block text-xs capitalize text-foreground/60">
                 Not Included
               </Label>
               <Textarea

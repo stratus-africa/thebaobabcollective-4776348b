@@ -335,6 +335,15 @@ function fileToBase64(file: File): Promise<{ base64: string; contentType: string
   });
 }
 
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { Building, HelpCircle, LayoutList, MapPin as HeaderMapPin, Star as HeaderStar, type LucideIcon } from "lucide-react";
+const TABLE_ICONS: Record<string, LucideIcon> = {
+  destinations: HeaderMapPin,
+  lodges: Building,
+  testimonials: HeaderStar,
+  faqs: HelpCircle,
+};
+
 export const Route = createFileRoute("/_authenticated/admin/content/$table")({
   component: ContentAdmin,
 });
@@ -471,17 +480,15 @@ function ContentAdmin() {
   return (
     <div>
       {/* Page header */}
-      <div className="flex items-center justify-between gap-4 mb-6">
-        <div>
-          <h1 className="font-serif text-3xl">{label}</h1>
-          <p className="text-sm text-foreground/60 mt-1">
-            Manage your {label.toLowerCase()} catalog — create, edit, and publish.
-          </p>
-        </div>
-        <Button onClick={startCreate} className="bg-gold text-gold-foreground hover:bg-gold/90">
-          <Plus className="w-4 h-4 mr-1" /> Add {singular}
+      <AdminPageHeader
+        icon={TABLE_ICONS[table] ?? LayoutList}
+        title={label}
+        description={`Manage your ${label.toLowerCase()} catalog — create, edit, and publish.`}
+      >
+        <Button onClick={startCreate}>
+          <Plus /> Add {singular}
         </Button>
-      </div>
+      </AdminPageHeader>
 
       {/* Filter bar */}
       <div className="bg-background border border-border p-4 mb-6 rounded-lg">
@@ -576,7 +583,7 @@ function ContentAdmin() {
                 key={row.id}
                 className="group border border-border bg-background overflow-hidden flex flex-col transition-shadow hover:shadow-lg rounded-lg"
               >
-                <div className="relative aspect-[16/10] bg-cream overflow-hidden">
+                <div className="relative aspect-[16/10] bg-muted overflow-hidden">
                   {img ? (
                     <img
                       src={img}
@@ -590,7 +597,7 @@ function ContentAdmin() {
                     </div>
                   )}
                   {featured && (
-                    <Badge className="absolute top-3 right-3 bg-gold text-gold-foreground hover:bg-gold border-0 shadow">
+                    <Badge className="absolute top-3 right-3 bg-primary text-primary-foreground hover:bg-primary border-0 shadow">
                       <Star className="w-3 h-3 mr-1 fill-current" /> Featured
                     </Badge>
                   )}
@@ -601,7 +608,7 @@ function ContentAdmin() {
                   )}
                 </div>
                 <div className="p-4 flex-1 flex flex-col">
-                  <h3 className="font-serif text-lg leading-tight">{title}</h3>
+                  <h3 className="font-semibold text-lg leading-tight">{title}</h3>
                   {sub && (
                     <p className="text-sm text-foreground/60 mt-1 flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5 opacity-60" /> {sub}
@@ -666,7 +673,7 @@ function ContentAdmin() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-[1400px] w-[96vw] max-h-[92vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="font-serif text-2xl">
+            <DialogTitle className="font-semibold text-2xl">
               {editing?.id ? `Edit ${singular}` : `New ${singular}`}
             </DialogTitle>
             <DialogDescription>
@@ -678,7 +685,7 @@ function ContentAdmin() {
 
           {editing && layout && (
             <form onSubmit={save} className="space-y-5 pt-2">
-              <div className="bg-cream/40 border border-border p-5 space-y-4 rounded-lg">
+              <div className="bg-muted/40 border border-border p-5 space-y-4 rounded-lg">
                 {layout.rows.map((row, ri) => (
                   <div key={ri} className={row.length > 1 ? "grid gap-4 sm:grid-cols-2" : ""}>
                     {row.map((f) => (
@@ -701,7 +708,6 @@ function ContentAdmin() {
                 <Button
                   type="submit"
                   disabled={mUpsert.isPending}
-                  className="bg-gold text-gold-foreground hover:bg-gold/90"
                 >
                   {mUpsert.isPending ? "Saving…" : editing?.id ? `Update ${singular}` : `Create ${singular}`}
                 </Button>
