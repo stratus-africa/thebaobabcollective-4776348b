@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { deleteCmsMedia, listCmsMedia, uploadCmsMedia } from "@/lib/media-storage";
 import { z } from "zod";
+import { summarizeEnquiries } from "@/lib/enquiry-trends";
 
 type Ctx = { supabase: any; userId: string };
 
@@ -361,6 +362,7 @@ export const adminDashboard = createServerFn({ method: "GET" })
       recentD,
       recentS,
       adventuresMissingImage,
+      yearEnquiries,
     ] = await Promise.all([
       db.from("bookings").select("*", { count: "exact", head: true }),
       db.from("enquiries").select("*", { count: "exact", head: true }),
@@ -420,7 +422,16 @@ export const adminDashboard = createServerFn({ method: "GET" })
         .order("created_at", { ascending: false })
         .limit(2),
       db.from("adventures").select("id, name").or("image.is.null,image.eq.''").limit(5),
+      db
+        .from("enquiries")
+        .select("created_at, status")
+        .gte("created_at", `${new Date().getUTCFullYear()}-01-01T00:00:00Z`)
+        .limit(5000),
     ]);
+    const enquiry_trends = summarizeEnquiries(
+      (yearEnquiries.data ?? []) as { created_at: string; status: string }[],
+      new Date().getUTCFullYear(),
+    );
 
     const visitor_count = (visitors.data as any)?.total_count ?? 0;
 
@@ -577,5 +588,6 @@ export const adminDashboard = createServerFn({ method: "GET" })
       total_faqs: faqsTotal.count ?? 0,
       activity,
       needsAttention,
+      enquiry_trends,
     };
   });

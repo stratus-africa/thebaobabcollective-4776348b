@@ -1,12 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { adminDashboard } from "@/lib/admin.functions";
+import { MonthlyLineChart, StatusDonut } from "@/components/admin/DashboardCharts";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Table,
   TableHeader,
@@ -30,6 +32,12 @@ import {
   CheckCircle2,
   Users,
   RefreshCw,
+  Eye,
+  BarChart3,
+  Activity,
+  ListChecks,
+  LayoutList,
+  Leaf,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -60,6 +68,38 @@ function formatRelative(iso: string) {
   return hours < 24 ? `${hours}h ago` : `${Math.round(hours / 24)}d ago`;
 }
 
+function greeting() {
+  const hour = new Date().getHours();
+  return hour < 12 ? "Good Morning," : hour < 18 ? "Good Afternoon," : "Good Evening,";
+}
+
+function PanelHeader({
+  icon: Icon,
+  title,
+  description,
+  children,
+}: {
+  icon: typeof Activity;
+  title: string;
+  description: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b p-5">
+      <div className="min-w-0">
+        <div className="flex items-center gap-3">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+            <Icon className="size-4" />
+          </span>
+          <CardTitle className="truncate text-lg font-semibold">{title}</CardTitle>
+        </div>
+        <CardDescription className="mt-2 text-xs">{description}</CardDescription>
+      </div>
+      {children}
+    </CardHeader>
+  );
+}
+
 function Dashboard() {
   const fn = useServerFn(adminDashboard);
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
@@ -67,7 +107,50 @@ function Dashboard() {
     queryFn: () => fn(),
     staleTime: 30_000,
   });
+  const [name, setName] = useState("Admin");
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: u }) => {
+      const meta = u.user?.user_metadata as Record<string, unknown> | undefined;
+      const full = meta?.["full_name"] ?? meta?.["name"];
+      if (typeof full === "string" && full.trim()) setName(full.trim());
+    });
+  }, []);
+
   const stats = [
+    {
+      label: "Total Enquiries",
+      value: data?.enquiries,
+      detail: `${data?.unhandled_enquiries ?? 0} unanswered`,
+      icon: MessageSquare,
+      to: "/admin/enquiries",
+      tone: "border-stat-amber-border bg-linear-to-br from-stat-amber to-background text-stat-amber-fg",
+    },
+    {
+      label: "Website Visitors",
+      value: data?.visitor_count?.toLocaleString(),
+      detail: "Total visits",
+      icon: Eye,
+      to: "/admin",
+      tone: "border-stat-teal-border bg-linear-to-br from-stat-teal to-background text-stat-teal-fg",
+    },
+    {
+      label: "Total Adventures",
+      value: data?.total_adventures,
+      detail: `${data?.active_adventures ?? 0} active`,
+      icon: Compass,
+      to: "/admin/adventures",
+      tone: "border-stat-green-border bg-linear-to-br from-stat-green to-background text-stat-green-fg",
+    },
+    {
+      label: "Total Destinations",
+      value: data?.total_destinations,
+      detail: `${data?.active_destinations ?? 0} active`,
+      icon: MapPin,
+      to: "/admin/content/destinations",
+      tone: "border-stat-rose-border bg-linear-to-br from-stat-rose to-background text-stat-rose-fg",
+    },
+  ];
+  const content = [
     {
       label: "Adventures",
       value: data?.total_adventures,
@@ -104,11 +187,11 @@ function Dashboard() {
       to: "/admin/content/testimonials",
     },
     {
-      label: "Enquiries",
-      value: data?.enquiries,
-      detail: `${data?.unhandled_enquiries ?? 0} unanswered`,
-      icon: MessageSquare,
-      to: "/admin/enquiries",
+      label: "FAQs",
+      value: data?.total_faqs,
+      detail: "Help & answers",
+      icon: HelpCircle,
+      to: "/admin/content/faqs",
     },
     {
       label: "Subscribers",
@@ -118,25 +201,40 @@ function Dashboard() {
       to: "/admin/subscribers",
     },
   ];
-  const content = [
-    ...stats.slice(0, 5),
+  const attention = data?.needsAttention ?? [];
+  const trends = data?.enquiry_trends;
+  const statusTotal = trends ? trends.status.new + trends.status.handled + trends.status.spam : 0;
+  const slices = [
     {
-      label: "FAQs",
-      value: data?.total_faqs,
-      detail: "Help & answers",
-      icon: HelpCircle,
-      to: "/admin/content/faqs",
+      label: "New",
+      value: trends?.status.new ?? 0,
+      stroke: "stroke-chart-red",
+      dot: "bg-chart-red",
+    },
+    {
+      label: "Handled",
+      value: trends?.status.handled ?? 0,
+      stroke: "stroke-chart-green",
+      dot: "bg-chart-green",
+    },
+    {
+      label: "Spam",
+      value: trends?.status.spam ?? 0,
+      stroke: "stroke-chart-slate",
+      dot: "bg-chart-slate",
     },
   ];
-  const attention = data?.needsAttention ?? [];
+
   return (
     <div className="mx-auto w-full max-w-[1800px] space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="mb-1 text-sm text-muted-foreground">The Baobab Collective</p>
-          <h1 className="text-3xl font-semibold">Dashboard</h1>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold">Dashboard</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Overview of enquiries, visitors and website content.
+          </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Button
             variant="outline"
             size="icon"
@@ -150,11 +248,12 @@ function Dashboard() {
           <Button asChild>
             <Link to="/admin/adventures">
               <Plus />
-              New adventure
+              <span className="hidden sm:inline">New adventure</span>
             </Link>
           </Button>
         </div>
       </div>
+
       {isError && (
         <div
           role="alert"
@@ -166,208 +265,292 @@ function Dashboard() {
           </Button>
         </div>
       )}
-      <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="content">Content</TabsTrigger>
-        </TabsList>
-        <TabsContent value="overview" className="space-y-6">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7">
-            {stats.map((stat) => (
-              <Card key={stat.label} className="rounded-lg shadow-none">
-                <CardHeader className="flex-row items-center justify-between space-y-0 p-4 pb-3">
-                  <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
-                  <stat.icon className="size-4 shrink-0 text-muted-foreground" />
-                </CardHeader>
-                <CardContent className="p-4 pt-0">
-                  {isLoading ? (
-                    <Skeleton className="mb-2 h-8 w-12" />
-                  ) : (
-                    <p className="text-3xl font-semibold tabular-nums">{stat.value ?? "—"}</p>
-                  )}
-                  <Button
-                    asChild
-                    variant="link"
-                    className="mt-1 h-auto justify-start p-0 text-xs text-muted-foreground"
-                  >
-                    <Link to={stat.to as any}>
-                      {stat.detail}
-                      <ArrowUpRight className="size-3" />
-                    </Link>
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
+
+      <section className="relative overflow-hidden rounded-lg border border-stat-green-border bg-linear-to-r from-stat-green via-stat-teal to-stat-green p-6 sm:p-7">
+        <span
+          className="absolute left-[8%] top-4 size-3 rounded-full bg-primary/15"
+          aria-hidden="true"
+        />
+        <span
+          className="absolute left-[44%] top-5 size-1.5 rounded-full bg-primary/20"
+          aria-hidden="true"
+        />
+        <span
+          className="absolute left-[58%] bottom-10 size-1.5 rounded-full bg-primary/20"
+          aria-hidden="true"
+        />
+        <span
+          className="absolute right-[30%] top-8 size-2 rounded-full bg-primary/15"
+          aria-hidden="true"
+        />
+        <span className="absolute inset-x-0 bottom-0 h-3 bg-primary/10" aria-hidden="true" />
+        <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-6">
+          <div className="min-w-0">
+            <p className="text-sm text-foreground/80">{greeting()}</p>
+            <p className="mt-1 truncate text-3xl font-bold text-primary">{name} 👋</p>
+            <p className="mt-2 text-sm text-foreground/80">
+              Here&apos;s what&apos;s happening with The Baobab Collective today.
+            </p>
           </div>
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-            <section className="min-w-0">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold">Recent activity</h2>
-                <Button variant="ghost" size="sm" asChild>
-                  <Link to="/admin/enquiries">
-                    View enquiries
-                    <ArrowUpRight />
-                  </Link>
-                </Button>
-              </div>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Activity</TableHead>
-                    <TableHead className="text-right">When</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isLoading ? (
-                    Array.from({ length: 5 }, (_, i) => (
-                      <TableRow key={i}>
-                        <TableCell>
-                          <Skeleton className="h-10 w-full" />
-                        </TableCell>
-                        <TableCell>
-                          <Skeleton className="ml-auto h-4 w-12" />
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  ) : (data?.activity ?? []).length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={2} className="py-12 text-center text-muted-foreground">
-                        No recent activity.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    (data?.activity ?? []).map((activity, i) => {
-                      const Icon =
-                        activity.kind === "enquiry"
-                          ? MessageSquare
-                          : activity.kind === "journal"
-                            ? FileText
-                            : activity.kind === "adventure"
-                              ? Compass
-                              : activity.kind === "destination"
-                                ? MapPin
-                                : activity.kind === "subscriber"
-                                  ? Mail
-                                  : Users;
-                      return (
-                        <TableRow key={i}>
-                          <TableCell className="py-4">
-                            <div className="flex items-center gap-3">
-                              <span className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-background">
-                                <Icon className="size-4 text-muted-foreground" />
-                              </span>
-                              <div className="min-w-0">
-                                <p className="break-words font-medium">{activity.title}</p>
-                                <p className="mt-0.5 break-words text-xs text-muted-foreground">
-                                  {activity.subtitle}
-                                </p>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap text-right text-xs text-muted-foreground">
-                            {formatRelative(activity.at)}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
-            </section>
-            <div className="space-y-6">
-              <section>
-                <div className="mb-4 flex items-center gap-2">
-                  <h2 className="text-lg font-semibold">Needs attention</h2>
-                  {attention.length > 0 && <Badge variant="secondary">{attention.length}</Badge>}
-                </div>
-                {isLoading ? (
-                  <Skeleton className="h-24 w-full" />
-                ) : attention.length === 0 ? (
-                  <div className="flex items-center gap-3 border-y py-5">
-                    <CheckCircle2 className="size-5 text-success" />
-                    <div>
-                      <p className="text-sm font-medium">Everything is up to date</p>
-                      <p className="mt-1 text-xs text-muted-foreground">No outstanding items.</p>
-                    </div>
-                  </div>
-                ) : (
-                  <ul className="divide-y border-y">
-                    {attention.map((item) => (
-                      <li key={item.id} className="flex items-center gap-3 py-3">
-                        <AlertTriangle className="size-4 shrink-0 text-warning" />
-                        <span className="min-w-0 flex-1 text-sm">{item.label}</span>
-                        <Button asChild size="sm" variant="ghost">
-                          <Link to={item.to as any}>
-                            {item.actionText}
-                            <ArrowUpRight />
-                          </Link>
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-              <section>
-                <h2 className="mb-4 text-lg font-semibold">Quick actions</h2>
-                <div className="grid gap-2">
-                  {content.slice(0, 5).map((item) => (
-                    <Button
-                      key={item.label}
-                      asChild
-                      variant="outline"
-                      className="h-11 justify-start bg-background"
-                    >
-                      <Link to={item.to as any}>
-                        <item.icon className="text-muted-foreground" />
-                        <span className="flex-1">{item.label}</span>
-                        <ArrowUpRight className="text-muted-foreground" />
-                      </Link>
-                    </Button>
-                  ))}
-                </div>
-              </section>
+          <div className="relative hidden h-24 w-36 shrink-0 sm:block" aria-hidden="true">
+            <Leaf
+              className="absolute bottom-0 left-0 size-16 -rotate-12 text-primary/35"
+              strokeWidth={1.2}
+            />
+            <Leaf
+              className="absolute bottom-0 right-6 size-20 rotate-12 text-primary/25"
+              strokeWidth={1.2}
+            />
+            <span className="absolute right-0 top-0 flex size-10 items-center justify-center rounded-md bg-background text-primary shadow-sm">
+              <BarChart3 className="size-5" />
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((stat) => (
+          <Link
+            key={stat.label}
+            to={stat.to as any}
+            className={`rounded-lg border p-6 outline-hidden transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring ${stat.tone}`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-sm font-medium">{stat.label}</p>
+              <stat.icon className="size-7 shrink-0" strokeWidth={1.6} />
             </div>
-          </div>
-        </TabsContent>
-        <TabsContent value="content">
-          <section>
-            <h2 className="mb-4 text-lg font-semibold">Content overview</h2>
+            {isLoading ? (
+              <Skeleton className="mt-3 h-8 w-16" />
+            ) : (
+              <p className="mt-2 text-2xl font-bold tabular-nums">{stat.value ?? "—"}</p>
+            )}
+            <p className="mt-1 text-xs">{stat.detail}</p>
+          </Link>
+        ))}
+      </div>
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card className="min-w-0 rounded-lg shadow-none">
+          <PanelHeader
+            icon={MessageSquare}
+            title="Monthly Enquiries"
+            description={`Enquiries received and handled each month${trends ? ` in ${trends.year}` : ""}`}
+          >
+            <div className="flex items-center gap-3 rounded-md border px-3 py-1.5 text-xs">
+              <span className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-chart-blue" />
+                Enquiries
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-chart-green" />
+                Handled
+              </span>
+            </div>
+          </PanelHeader>
+          <CardContent className="p-5">
+            {isLoading || !trends ? (
+              <Skeleton className="aspect-[760/300] w-full" />
+            ) : (
+              <MonthlyLineChart data={trends.months} />
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="min-w-0 rounded-lg shadow-none">
+          <PanelHeader
+            icon={MessageSquare}
+            title="Enquiries"
+            description="Status wise distribution"
+          >
+            <Badge
+              variant="outline"
+              className="border-stat-green-border bg-stat-green text-stat-green-fg"
+            >
+              Total: {statusTotal}
+            </Badge>
+          </PanelHeader>
+          <CardContent className="space-y-5 p-5">
+            {isLoading ? (
+              <Skeleton className="mx-auto size-40 rounded-full" />
+            ) : (
+              <StatusDonut slices={slices} />
+            )}
+            <div className="grid grid-cols-3 gap-2">
+              {slices.map((s) => (
+                <div key={s.label} className="rounded-md border p-3">
+                  <p className="flex items-center gap-2 text-xs font-medium">
+                    <span className={`size-2.5 shrink-0 rounded-full ${s.dot}`} />
+                    {s.label}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {statusTotal ? Math.round((s.value / statusTotal) * 100) : 0}%
+                  </p>
+                </div>
+              ))}
+            </div>
+            <Button asChild variant="outline" className="w-full">
+              <Link to="/admin/enquiries">
+                <MessageSquare />
+                Manage Enquiries
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card className="min-w-0 rounded-lg shadow-none">
+          <PanelHeader
+            icon={Activity}
+            title="Recent Activity"
+            description="Latest enquiries, sign-ups and content updates"
+          >
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/admin/enquiries">
+                View enquiries
+                <ArrowUpRight />
+              </Link>
+            </Button>
+          </PanelHeader>
+          <CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Collection</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Items</TableHead>
-                  <TableHead className="text-right">Manage</TableHead>
+                  <TableHead className="pl-5">Activity</TableHead>
+                  <TableHead className="pr-5 text-right">When</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {content.map((item) => (
-                  <TableRow key={item.label}>
-                    <TableCell className="font-medium">
-                      <span className="flex items-center gap-2">
-                        <item.icon className="size-4 text-muted-foreground" />
-                        {item.label}
-                      </span>
+                {isLoading ? (
+                  Array.from({ length: 5 }, (_, i) => (
+                    <TableRow key={i}>
+                      <TableCell className="pl-5">
+                        <Skeleton className="h-10 w-full" />
+                      </TableCell>
+                      <TableCell className="pr-5">
+                        <Skeleton className="ml-auto h-4 w-12" />
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (data?.activity ?? []).length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={2} className="py-12 text-center text-muted-foreground">
+                      No recent activity.
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{item.detail}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {isLoading ? "…" : (item.value ?? "—")}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button asChild variant="ghost" size="icon">
-                        <Link to={item.to as any} aria-label={`Manage ${item.label}`}>
+                  </TableRow>
+                ) : (
+                  (data?.activity ?? []).map((activity, i) => {
+                    const Icon =
+                      activity.kind === "enquiry"
+                        ? MessageSquare
+                        : activity.kind === "journal"
+                          ? FileText
+                          : activity.kind === "adventure"
+                            ? Compass
+                            : activity.kind === "destination"
+                              ? MapPin
+                              : activity.kind === "subscriber"
+                                ? Mail
+                                : Users;
+                    return (
+                      <TableRow key={i}>
+                        <TableCell className="py-3 pl-5">
+                          <div className="flex items-center gap-3">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+                              <Icon className="size-4" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="break-words font-medium">{activity.title}</p>
+                              <p className="mt-0.5 break-words text-xs text-muted-foreground">
+                                {activity.subtitle}
+                              </p>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap pr-5 text-right text-xs text-muted-foreground">
+                          {formatRelative(activity.at)}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        <div className="min-w-0 space-y-6">
+          <Card className="rounded-lg shadow-none">
+            <PanelHeader
+              icon={ListChecks}
+              title="Needs Attention"
+              description="Items waiting on you"
+            >
+              {attention.length > 0 && <Badge variant="secondary">{attention.length}</Badge>}
+            </PanelHeader>
+            <CardContent className="p-5">
+              {isLoading ? (
+                <Skeleton className="h-20 w-full" />
+              ) : attention.length === 0 ? (
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="size-5 shrink-0 text-success" />
+                  <div>
+                    <p className="text-sm font-medium">Everything is up to date</p>
+                    <p className="mt-1 text-xs text-muted-foreground">No outstanding items.</p>
+                  </div>
+                </div>
+              ) : (
+                <ul className="divide-y">
+                  {attention.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
+                    >
+                      <AlertTriangle className="size-4 shrink-0 text-warning" />
+                      <span className="min-w-0 flex-1 text-sm">{item.label}</span>
+                      <Button asChild size="sm" variant="ghost" className="shrink-0">
+                        <Link to={item.to as any}>
+                          {item.actionText}
                           <ArrowUpRight />
                         </Link>
                       </Button>
-                    </TableCell>
-                  </TableRow>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-lg shadow-none">
+            <PanelHeader
+              icon={LayoutList}
+              title="Content"
+              description="Everything on your website"
+            />
+            <CardContent className="p-2">
+              <ul>
+                {content.map((item) => (
+                  <li key={item.label}>
+                    <Link
+                      to={item.to as any}
+                      className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm outline-hidden hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <item.icon className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 flex-1 truncate font-medium">{item.label}</span>
+                      <span className="hidden text-xs text-muted-foreground sm:inline">
+                        {item.detail}
+                      </span>
+                      <span className="w-8 text-right font-semibold tabular-nums">
+                        {isLoading ? "…" : (item.value ?? "—")}
+                      </span>
+                    </Link>
+                  </li>
                 ))}
-              </TableBody>
-            </Table>
-          </section>
-        </TabsContent>
-      </Tabs>
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

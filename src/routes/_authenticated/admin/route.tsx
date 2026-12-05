@@ -1,11 +1,14 @@
 import { createFileRoute, Outlet, Link, useRouterState, redirect } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { adminDashboard } from "@/lib/admin.functions";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -19,20 +22,23 @@ import {
   Sidebar,
   SidebarHeader,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupLabel,
   SidebarGroupContent,
+  SidebarInput,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarMenuBadge,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
   SidebarInset,
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
 import {
-  LayoutDashboard,
+  LayoutGrid,
   Mail,
   MessageSquare,
   Globe,
@@ -42,67 +48,50 @@ import {
   HelpCircle,
   FileText,
   Compass,
-  BookOpen,
   Menu,
   LogOut,
-  Home,
   Settings,
-  ChevronsUpDown,
   ExternalLink,
-  Map,
   Images,
+  PanelsTopLeft,
+  ChevronDown,
+  Search,
 } from "lucide-react";
 
 type NavItem = {
   to: string;
   label: string;
-  icon: any;
+  icon?: any;
   exact?: boolean;
   getBadge?: (data: any) => string | number | undefined;
+  children?: NavItem[];
 };
 
 type NavGroup = { label: string; items: NavItem[] };
 
 const groups: NavGroup[] = [
   {
-    label: "Main",
+    label: "Overview",
+    items: [{ to: "/admin", label: "Dashboard", icon: LayoutGrid, exact: true }],
+  },
+  {
+    label: "Management",
     items: [
-      { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
       {
         to: "/admin/enquiries",
         label: "Enquiries",
         icon: MessageSquare,
-        getBadge: (d) => (d?.unhandled_enquiries ? d.unhandled_enquiries : d?.enquiries),
+        getBadge: (d) => (d?.unhandled_enquiries ? d.unhandled_enquiries : undefined),
       },
-      {
-        to: "/admin/subscribers",
-        label: "Subscribers",
-        icon: Mail,
-        getBadge: (d) => (d?.subscribers ? d.subscribers : undefined),
-      },
+      { to: "/admin/subscribers", label: "Subscribers", icon: Mail },
     ],
   },
   {
-    label: "Content",
+    label: "Content & Pages",
     items: [
-      {
-        to: "/admin/adventures",
-        label: "Adventures",
-        icon: Compass,
-        getBadge: (d) => (d?.total_adventures ? d.total_adventures : undefined),
-      },
-      {
-        to: "/admin/content/destinations",
-        label: "Destinations",
-        icon: MapPin,
-        getBadge: (d) => (d?.total_destinations ? d.total_destinations : undefined),
-      },
-      {
-        to: "/admin/content/lodges",
-        label: "Lodges",
-        icon: Building,
-        getBadge: (d) => (d?.total_lodges ? d.total_lodges : undefined),
-      },
+      { to: "/admin/adventures", label: "Adventures", icon: Compass },
+      { to: "/admin/content/destinations", label: "Destinations", icon: MapPin },
+      { to: "/admin/content/lodges", label: "Lodges", icon: Building },
       {
         to: "/admin/journal",
         label: "Journal",
@@ -110,39 +99,28 @@ const groups: NavGroup[] = [
         getBadge: (d) =>
           d?.draft_articles
             ? `${d.draft_articles} draft${d.draft_articles === 1 ? "" : "s"}`
-            : d?.total_journal
-              ? d.total_journal
-              : undefined,
+            : undefined,
       },
+      { to: "/admin/content/testimonials", label: "Testimonials", icon: Star },
+      { to: "/admin/content/faqs", label: "FAQs", icon: HelpCircle },
       {
-        to: "/admin/content/testimonials",
-        label: "Testimonials",
-        icon: Star,
-        getBadge: (d) => (d?.total_testimonials ? d.total_testimonials : undefined),
-      },
-      {
-        to: "/admin/content/faqs",
-        label: "FAQs",
-        icon: HelpCircle,
-        getBadge: (d) => (d?.total_faqs ? d.total_faqs : undefined),
+        to: "/admin/pages-hub",
+        label: "Landing Pages",
+        icon: PanelsTopLeft,
+        children: [
+          { to: "/admin/pages-hub/home", label: "Home" },
+          { to: "/admin/pages-hub/about", label: "About" },
+          { to: "/admin/pages-hub/adventures", label: "Adventures" },
+          { to: "/admin/pages-hub/destinations", label: "Destinations" },
+          { to: "/admin/pages-hub/lodges", label: "Partner Lodges" },
+          { to: "/admin/pages/testimonials", label: "Testimonials Page" },
+          { to: "/admin/pages/contact", label: "Contact Us" },
+        ],
       },
     ],
   },
   {
-    label: "Landing Pages",
-    items: [
-      { to: "/admin/pages-hub/home", label: "Home", icon: Home },
-      { to: "/admin/pages-hub/about", label: "About", icon: BookOpen },
-      { to: "/admin/pages-hub/adventures", label: "Adventures", icon: Compass },
-      { to: "/admin/pages-hub/destinations", label: "Destinations", icon: Map },
-      { to: "/admin/pages-hub/lodges", label: "Partner Lodges", icon: Building },
-      { to: "/admin/pages/testimonials", label: "Testimonials Page", icon: Star },
-      { to: "/admin/pages/contact", label: "Contact Us", icon: Mail },
-    ],
-  },
-
-  {
-    label: "Site",
+    label: "System",
     items: [
       { to: "/admin/menu", label: "Menu & Navigation", icon: Menu },
       { to: "/admin/pages/seo", label: "Global SEO", icon: Globe },
@@ -183,51 +161,147 @@ function isItemActive(pathname: string, item: NavItem): boolean {
 function currentTitle(pathname: string) {
   for (const g of groups) {
     for (const i of g.items) {
-      if (isItemActive(pathname, i)) return i.label;
+      const child = i.children?.find((ch) => isItemActive(pathname, ch));
+      if (child) return `${i.label} / ${child.label}`;
+      if (!i.children && isItemActive(pathname, i)) return i.label;
     }
   }
   return "Dashboard";
 }
 
+const itemClass =
+  "h-9 text-sidebar-foreground/90 data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-primary data-[active=true]:shadow-[inset_2px_0_0_var(--primary)]";
+
 function AdminNavigation({
   pathname,
   countsData,
-  user,
-  signOut,
 }: {
   pathname: string;
   countsData: Awaited<ReturnType<typeof adminDashboard>> | undefined;
-  user: string | null;
-  signOut: () => Promise<void>;
 }) {
-  const { setOpenMobile } = useSidebar();
+  const { setOpenMobile, setOpen, state, isMobile } = useSidebar();
+  const { logoUrl } = useSiteSettings();
+  const [query, setQuery] = useState("");
+  const [openBranches, setOpenBranches] = useState<Record<string, boolean>>({});
+  const term = query.trim().toLowerCase();
+  const visibleGroups = useMemo(() => {
+    if (!term) return groups;
+    return groups
+      .map((g) => ({
+        ...g,
+        items: g.items
+          .map((item) => {
+            if (item.label.toLowerCase().includes(term)) return item;
+            const children = item.children?.filter((ch) => ch.label.toLowerCase().includes(term));
+            return children?.length ? { ...item, children } : null;
+          })
+          .filter((item): item is NavItem => item !== null),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [term]);
+  const collapsed = state === "collapsed" && !isMobile;
+
   return (
     <Sidebar collapsible="icon" className="admin-theme border-r border-sidebar-border">
-      <SidebarHeader className="border-b border-sidebar-border p-3">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild size="lg" tooltip="The Baobab Collective">
-              <Link to="/admin" onClick={() => setOpenMobile(false)}>
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                  <Compass className="size-5" />
-                </span>
-                <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-                  <p className="truncate text-sm font-semibold">The Baobab Collective</p>
-                  <p className="text-xs text-muted-foreground">Administration</p>
-                </div>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+      <SidebarHeader className="gap-3 p-4 group-data-[collapsible=icon]:p-2">
+        <Link
+          to="/admin"
+          onClick={() => setOpenMobile(false)}
+          aria-label="The Baobab Collective admin dashboard"
+          className="flex h-16 items-center justify-center rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+        >
+          {collapsed ? (
+            <span className="flex size-8 items-center justify-center rounded-md bg-primary text-sm font-bold text-primary-foreground">
+              B
+            </span>
+          ) : logoUrl ? (
+            <img src={logoUrl} alt="The Baobab Collective" className="max-h-16 w-auto" />
+          ) : (
+            <span className="text-2xl font-extrabold tracking-tight">
+              <span className="text-primary">B</span>AOBAB
+            </span>
+          )}
+        </Link>
+        <div className="relative group-data-[collapsible=icon]:hidden">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <SidebarInput
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search menu..."
+            aria-label="Search menu"
+            className="h-9 pl-8"
+          />
+        </div>
       </SidebarHeader>
-      <SidebarContent className="gap-0 py-2">
-        {groups.map((group) => (
-          <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+      <SidebarContent className="gap-0 pb-4">
+        {visibleGroups.length === 0 && (
+          <p className="px-4 py-6 text-sm text-muted-foreground">No menu items match.</p>
+        )}
+        {visibleGroups.map((group) => (
+          <SidebarGroup key={group.label} className="py-1.5">
+            <SidebarGroupLabel className="text-[0.9rem] font-semibold text-muted-foreground">
+              {group.label}
+            </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item) => {
                   const Icon = item.icon;
+                  if (item.children) {
+                    const branchActive = item.children.some((ch) => isItemActive(pathname, ch));
+                    const branchOpen = term ? true : (openBranches[item.to] ?? branchActive);
+                    return (
+                      <Collapsible
+                        key={item.to}
+                        asChild
+                        open={branchOpen}
+                        onOpenChange={(v) => setOpenBranches((prev) => ({ ...prev, [item.to]: v }))}
+                      >
+                        <SidebarMenuItem>
+                          <CollapsibleTrigger asChild>
+                            <SidebarMenuButton
+                              tooltip={item.label}
+                              className={itemClass}
+                              data-active={collapsed && branchActive ? "true" : undefined}
+                              onClick={() => {
+                                if (collapsed) setOpen(true);
+                              }}
+                            >
+                              <Icon strokeWidth={1.7} />
+                              <span>{item.label}</span>
+                              <ChevronDown
+                                className={`ml-auto transition-transform ${branchOpen ? "rotate-180" : ""}`}
+                              />
+                            </SidebarMenuButton>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent>
+                            <SidebarMenuSub>
+                              {item.children.map((child) => {
+                                const active = isItemActive(pathname, child);
+                                return (
+                                  <SidebarMenuSubItem key={child.to}>
+                                    <SidebarMenuSubButton
+                                      asChild
+                                      isActive={active}
+                                      className="h-8 data-[active=true]:font-medium data-[active=true]:text-primary"
+                                    >
+                                      <Link
+                                        to={child.to as any}
+                                        aria-current={active ? "page" : undefined}
+                                        onClick={() => setOpenMobile(false)}
+                                      >
+                                        <span>{child.label}</span>
+                                      </Link>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                );
+                              })}
+                            </SidebarMenuSub>
+                          </CollapsibleContent>
+                        </SidebarMenuItem>
+                      </Collapsible>
+                    );
+                  }
                   const active = isItemActive(pathname, item);
                   const count = item.getBadge?.(countsData);
                   return (
@@ -236,7 +310,7 @@ function AdminNavigation({
                         asChild
                         isActive={active}
                         tooltip={item.label}
-                        className="h-9 pr-12"
+                        className={itemClass}
                       >
                         <Link
                           to={item.to as any}
@@ -248,7 +322,7 @@ function AdminNavigation({
                         </Link>
                       </SidebarMenuButton>
                       {count !== undefined && (
-                        <SidebarMenuBadge className="text-muted-foreground">
+                        <SidebarMenuBadge className="rounded-full bg-sidebar-accent px-2 text-xs text-primary">
                           {count}
                         </SidebarMenuBadge>
                       )}
@@ -260,36 +334,6 @@ function AdminNavigation({
           </SidebarGroup>
         ))}
       </SidebarContent>
-      <SidebarFooter className="border-t border-sidebar-border p-3">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <SidebarMenuButton size="lg" tooltip="Your account">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted font-semibold">
-                {(user?.[0] ?? "A").toUpperCase()}
-              </span>
-              <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-                <p className="text-sm font-medium">Administrator</p>
-                <p className="truncate text-xs text-muted-foreground">{user ?? "Account"}</p>
-              </div>
-              <ChevronsUpDown className="ml-auto group-data-[collapsible=icon]:hidden" />
-            </SidebarMenuButton>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="start" className="admin-theme w-60">
-            <DropdownMenuLabel>My account</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link to="/admin/settings">
-                <Settings />
-                Settings
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void signOut()}>
-              <LogOut />
-              Log out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarFooter>
     </Sidebar>
   );
 }
@@ -326,27 +370,58 @@ function AdminLayout() {
   };
   return (
     <SidebarProvider open={open} onOpenChange={onOpenChange} className="admin-theme">
-      <AdminNavigation
-        pathname={pathname}
-        countsData={dashboardData}
-        user={user}
-        signOut={signOut}
-      />
+      <AdminNavigation pathname={pathname} countsData={dashboardData} />
       <SidebarInset className="min-w-0 bg-admin-canvas">
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b bg-background px-4 md:px-6">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b bg-background px-4 md:px-6">
           <SidebarTrigger aria-label="Toggle admin navigation" />
           <Separator orientation="vertical" className="h-5" />
-          <span className="hidden text-sm text-muted-foreground sm:inline">Workspace</span>
-          <span className="hidden text-muted-foreground sm:inline">/</span>
-          <span className="truncate text-sm font-medium">{currentTitle(pathname)}</span>
-          <Button variant="outline" size="sm" asChild className="ml-auto shrink-0">
-            <Link to="/" target="_blank" rel="noopener noreferrer">
-              <ExternalLink />
-              <span className="hidden sm:inline">View website</span>
-            </Link>
-          </Button>
+          <span className="min-w-0 truncate text-sm text-muted-foreground">
+            {currentTitle(pathname)}
+          </span>
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/" target="_blank" rel="noopener noreferrer">
+                <ExternalLink />
+                <span className="hidden sm:inline">View website</span>
+              </Link>
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Your account"
+                  className="rounded-full outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <Avatar className="size-9">
+                    <AvatarFallback className="bg-primary font-semibold text-primary-foreground">
+                      {(user?.[0] ?? "A").toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="admin-theme w-60">
+                <DropdownMenuLabel>
+                  <p>Administrator</p>
+                  <p className="truncate text-xs font-normal text-muted-foreground">
+                    {user ?? "Account"}
+                  </p>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link to="/admin/settings">
+                    <Settings />
+                    Settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void signOut()}>
+                  <LogOut />
+                  Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </header>
-        <div className="min-w-0 overflow-x-hidden p-4 md:p-6 lg:p-8">
+        <div className="min-w-0 overflow-x-hidden p-4 md:p-6 lg:px-10 lg:py-6">
           <Outlet />
         </div>
       </SidebarInset>
