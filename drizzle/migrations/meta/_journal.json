@@ -8,6 +8,13 @@
       "when": 1795427354328,
       "tag": "0000_restrict_visitor_counter_read",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797681348727,
+      "tag": "0001_restrict_adventures_page_blocks_read",
+      "breakpoints": true
     }
   ]
 }
