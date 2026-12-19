@@ -35,11 +35,6 @@ export function TrustpilotLogo({ url, score, reviews }: TrustpilotInfo) {
           </span>
         </span>
       ) : null}
-        {hasRating || hasReviews ? (
-          <span className="whitespace-nowrap text-[9px] font-medium leading-tight">
-            {hasRating ? `${rating.toFixed(1)}/5` : ""}{hasRating && hasReviews ? " · " : ""}{hasReviews ? `${reviewCount} reviews` : ""}
-          </span>
-        ) : null}
       </span>
     </a>
   );
