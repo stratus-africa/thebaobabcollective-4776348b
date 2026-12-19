@@ -2,20 +2,40 @@ import { Star } from "lucide-react";
 
 export type TrustpilotInfo = { url?: string; score?: string; label?: string; reviews?: string };
 
-export function TrustpilotLogo({ url }: { url?: string }) {
+export function TrustpilotLogo({ url, score, reviews }: TrustpilotInfo) {
   if (!url) return null;
+  const rating = Number(score);
+  const hasRating = score?.trim() && Number.isFinite(rating) && rating >= 0 && rating <= 5;
+  const reviewCount = reviews?.trim();
+  const hasReviews = reviewCount && /^\d[\d,]*$/.test(reviewCount);
+  const details = [hasRating ? `${rating.toFixed(1)} out of 5` : "", hasReviews ? `${reviewCount} reviews` : ""].filter(Boolean).join(" · ");
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Trustpilot (opens in new tab)"
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-sm py-1 font-sans text-base sm:text-lg font-semibold tracking-normal normal-case leading-none transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+      aria-label={`Trustpilot${details ? ` · ${details}` : ""} (opens in new tab)`}
+      className="inline-flex shrink-0 flex-col items-start gap-1 rounded-sm py-1 font-sans tracking-normal normal-case leading-none transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
     >
-      <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-trustpilot" aria-hidden="true">
-        <path fill="currentColor" d="M12 0 14.83 8.71H24l-7.42 5.39L19.42 22.81 12 17.42l-7.42 5.39 2.84-8.71L0 8.71h9.17Z" />
-      </svg>
-      <span>Trustpilot</span>
+      <span className="inline-flex items-center gap-1.5 text-base font-semibold sm:text-lg">
+        <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-trustpilot" aria-hidden="true">
+          <path fill="currentColor" d="M12 0 14.83 8.71H24l-7.42 5.39L19.42 22.81 12 17.42l-7.42 5.39 2.84-8.71L0 8.71h9.17Z" />
+        </svg>
+        <span>Trustpilot</span>
+      </span>
+      {hasRating ? (
+        <span className="inline-flex items-center gap-1.5" aria-hidden="true">
+          <span className="flex gap-0.5">
+            {Array.from({ length: 5 }, (_, i) => (
+              <span key={i} className={`grid h-3.5 w-3.5 place-items-center ${i < Math.round(rating) ? "bg-trustpilot" : "bg-current/20"}`}>
+                <Star className="h-2.5 w-2.5 fill-cream text-cream" />
+              </span>
+            ))}
+          </span>
+          <span className="text-[10px] font-medium">{rating.toFixed(1)}/5</span>
+        </span>
+      ) : null}
+      {hasReviews ? <span className="text-[10px] font-medium leading-tight">{reviewCount} reviews</span> : null}
     </a>
   );
 }

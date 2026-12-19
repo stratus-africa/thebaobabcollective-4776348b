@@ -47,6 +47,8 @@ export function Navbar() {
     staleTime: 5 * 60_000,
   });
   const trustpilotUrl = typeof footer?.["trustpilot_url"] === "string" ? footer["trustpilot_url"] : "";
+  const trustpilotScore = typeof footer?.["trustpilot_score"] === "string" ? footer["trustpilot_score"] : "";
+  const trustpilotReviews = typeof footer?.["trustpilot_reviews"] === "string" ? footer["trustpilot_reviews"] : "";
   const headerRef = useRef<HTMLElement>(null);
 
   const primaryItems = menu.primary.filter((i) => !i.hidden);
@@ -272,7 +274,7 @@ export function Navbar() {
             {/* Right side actions */}
             <div className="hidden lg:flex items-center gap-3 shrink-0">
               <div className={activeLinkColor}>
-                <TrustpilotLogo url={trustpilotUrl} />
+                <TrustpilotLogo url={trustpilotUrl} score={trustpilotScore} reviews={trustpilotReviews} />
               </div>
               <Button asChild variant="ghost" size="icon" className={`h-10 w-10 ${linkColor}`}>
                 <Link to="/adventures" aria-label="Browse adventures" title="Browse adventures">
@@ -307,7 +309,7 @@ export function Navbar() {
             </div>
 
             <div className={`ml-auto lg:hidden flex flex-col sm:flex-row items-center gap-2 ${activeLinkColor}`}>
-              <TrustpilotLogo url={trustpilotUrl} />
+              <TrustpilotLogo url={trustpilotUrl} score={trustpilotScore} reviews={trustpilotReviews} />
               {menu.ctaTo ? (
                 <Button asChild variant="safari" className="h-10 px-3 text-xs">
                   <Link to={menu.ctaTo as any}>{menu.ctaLabel}<ArrowUpRight aria-hidden="true" /></Link>
