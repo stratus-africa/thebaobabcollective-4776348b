@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Upload,
@@ -18,8 +18,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Filter,
+  Trash2,
 } from "lucide-react";
-import { adminListMedia, adminUploadImage } from "@/lib/admin.functions";
+import { adminListMedia, adminUploadImage, adminDeleteMedia } from "@/lib/admin.functions";
+import { deleteSelectedMedia, toggleMediaSelection } from "@/lib/media-selection";
+import { Checkbox } from "@/components/ui/checkbox";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -51,6 +55,7 @@ function humanSize(bytes: number) {
 function MediaLibraryAdmin() {
   const listFn = useServerFn(adminListMedia);
   const uploadFn = useServerFn(adminUploadImage);
+  const deleteFn = useServerFn(adminDeleteMedia);
   const saveSettings = useServerFn(saveSiteSettings);
   const fetchSettings = useServerFn(getSiteSettings);
   const settingsQuery = useQuery({
@@ -69,6 +74,20 @@ function MediaLibraryAdmin() {
   const [dragOver, setDragOver] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<MediaItem | null>(null);
+  const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const deleteMutation = useMutation({
+    mutationFn: (paths: string[]) => deleteSelectedMedia(paths, (path) => deleteFn({ data: { path } })),
+    onSuccess: async ({ deleted, failed }) => {
+      setSelectedPaths(failed);
+      setSelectedItem((item) => item && deleted.includes(item.path) ? null : item);
+      setConfirmDelete(false);
+      if (deleted.length) toast.success(`Deleted ${deleted.length} image${deleted.length === 1 ? "" : "s"}`);
+      if (failed.length) toast.error(`${failed.length} image${failed.length === 1 ? " could" : "s could"} not be deleted. They remain selected for retry.`);
+      await qc.invalidateQueries({ queryKey: ["admin", "media"] });
+    },
+    onError: () => toast.error("Could not delete the selected images. Please try again."),
+  });
 
   // Debounce search
   useEffect(() => {
@@ -87,6 +106,9 @@ function MediaLibraryAdmin() {
   const allItems = (data ?? []) as MediaItem[];
   const total = allItems.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  useEffect(() => {
+    if (!isFetching && page > totalPages) setPage(totalPages);
+  }, [isFetching, page, totalPages]);
   const items = useMemo(() => {
     const sorted = [...allItems].sort((a, b) => {
       switch (sort) {
@@ -309,6 +331,22 @@ function MediaLibraryAdmin() {
       </div>
 
       {/* ── Media Grid ── */}
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-3">
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox
+            aria-label="Select all images on this page"
+            checked={items.length > 0 && items.every((item) => selectedPaths.includes(item.path)) ? true : items.some((item) => selectedPaths.includes(item.path)) ? "indeterminate" : false}
+            disabled={!items.length || isFetching || deleteMutation.isPending}
+            onCheckedChange={(checked) => setSelectedPaths((paths) => toggleMediaSelection(paths, items.map((item) => item.path), checked === true))}
+          />
+          Select this page
+        </label>
+        <span className="text-sm text-muted-foreground" role="status">{selectedPaths.length} selected</span>
+        <Button variant="ghost" size="sm" disabled={!selectedPaths.length || deleteMutation.isPending} onClick={() => setSelectedPaths([])}>Clear selection</Button>
+        <Button variant="destructive" size="sm" className="sm:ml-auto" disabled={!selectedPaths.length || deleteMutation.isPending} onClick={() => setConfirmDelete(true)}>
+          <Trash2 className="mr-1.5 h-4 w-4" /> Delete selected
+        </Button>
+      </div>
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {Array.from({ length: 12 }).map((_, i) => (
@@ -334,7 +372,7 @@ function MediaLibraryAdmin() {
                 key={item.path}
                 onClick={() => setSelectedItem(item)}
                 className={`group relative aspect-square rounded-lg border bg-background overflow-hidden cursor-pointer transition-all hover:shadow-md ${
-                  isSelected ? "ring-2 ring-primary border-primary" : "border-border"
+                  isSelected || selectedPaths.includes(item.path) ? "ring-2 ring-primary border-primary" : "border-border"
                 }`}
               >
                 <img
@@ -343,6 +381,14 @@ function MediaLibraryAdmin() {
                   loading="lazy"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
+                <div className="absolute left-2 top-2 z-10 rounded bg-background p-1.5 shadow-sm" onClick={(event) => event.stopPropagation()}>
+                  <Checkbox
+                    aria-label={`Select ${item.name}`}
+                    checked={selectedPaths.includes(item.path)}
+                    disabled={deleteMutation.isPending}
+                    onCheckedChange={(checked) => setSelectedPaths((paths) => toggleMediaSelection(paths, [item.path], checked === true))}
+                  />
+                </div>
 
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2.5 flex flex-col justify-between">
                   <div className="flex justify-end">
@@ -403,6 +449,22 @@ function MediaLibraryAdmin() {
       )}
 
       {/* ── Detail Drawer Modal for Selected Image ── */}
+      <AlertDialog open={confirmDelete} onOpenChange={(open) => { if (!deleteMutation.isPending) setConfirmDelete(open); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {selectedPaths.length} selected image{selectedPaths.length === 1 ? "" : "s"}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              These files will be permanently removed from the Media Library. Images used on your website will stop displaying. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
+            <Button variant="destructive" disabled={deleteMutation.isPending || !selectedPaths.length} onClick={() => deleteMutation.mutate([...selectedPaths])}>
+              {deleteMutation.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Deleting…</> : "Delete permanently"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {selectedItem && (
         <div className="fixed inset-x-0 bottom-0 top-auto z-40 bg-background border-t border-border shadow-2xl p-4 md:p-6 transition-transform">
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
