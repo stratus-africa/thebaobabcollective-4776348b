@@ -12,6 +12,7 @@ import {
   summarizeAdventures,
   summarizeDestinations,
 } from "@/lib/dashboard-summary";
+import { summarizeCounts } from "@/lib/enquiry-workflow";
 import {
   REPORT_RANGES,
   addDays,
@@ -71,7 +72,8 @@ async function loadFailedNotifications(): Promise<{ id: string; name: string }[]
       .from("enquiries")
       .select("id, name, message_id")
       .in("message_id", ids)
-      .eq("status", "new"),
+      .eq("status", "new")
+      .is("archived_at", null),
   ]);
   assertLoaded([logs, enquiries]);
   const failed = failedNotificationIds(logs.data ?? []);
@@ -95,7 +97,8 @@ async function loadGalleryFileNames(): Promise<Set<string> | null> {
 
 export const adminDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .validator((d: unknown) => z.object({ today: z.string().date() }).parse(d))
+  .handler(async ({ data, context }) => {
     const db = context.supabase;
     const { data: isAdmin } = await db.rpc("has_role", {
       _user_id: context.userId,
@@ -106,10 +109,14 @@ export const adminDashboard = createServerFn({ method: "GET" })
     const total = { count: "exact", head: true } as const;
     const newest = { ascending: false } as const;
     const results = await Promise.all([
-      db.from("enquiries").select("id", total),
-      db.from("enquiries").select("id", total).eq("status", "new"),
-      db.from("enquiries").select("id", total).eq("status", "handled"),
-      db.from("enquiries").select("id", total).eq("status", "spam"),
+      db.rpc("enquiry_counts", { _today: data.today }),
+      db
+        .from("enquiries")
+        .select("id, name, follow_up_on")
+        .is("archived_at", null)
+        .lt("follow_up_on", data.today)
+        .order("follow_up_on")
+        .limit(20),
       db.from("visitor_counter").select("total_count").limit(1).maybeSingle(),
       db.from("lodges").select("id", total),
       db.from("lodges").select("id", total).eq("published", true),
@@ -162,10 +169,8 @@ export const adminDashboard = createServerFn({ method: "GET" })
     ]);
     assertLoaded(results);
     const [
-      enquiries,
-      newEnquiries,
-      handledEnquiries,
-      spamEnquiries,
+      enquiryCounts,
+      overdueRows,
       visitors,
       lodges,
       lodgesPublished,
@@ -274,14 +279,15 @@ export const adminDashboard = createServerFn({ method: "GET" })
       .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
       .slice(0, 8);
 
-    const unanswered = newEnquiries.count ?? 0;
+    const enquiries = summarizeCounts(enquiryCounts.data ?? []);
     const draftArticles = journalDrafts.count ?? 0;
     return {
       enquiries: {
-        total: enquiries.count ?? 0,
-        new: unanswered,
-        handled: handledEnquiries.count ?? 0,
-        spam: spamEnquiries.count ?? 0,
+        total: enquiries.total,
+        new: enquiries.active.new,
+        contacted: enquiries.active.contacted,
+        confirmed: enquiries.confirmed,
+        unresolved: enquiries.unresolved,
       },
       visits: visitors.data?.total_count ?? 0,
       adventures: summarizeAdventures(adventures),
@@ -293,7 +299,13 @@ export const adminDashboard = createServerFn({ method: "GET" })
       subscribers: subscribers.count ?? 0,
       activity,
       attention: buildAttention({
-        newEnquiries: unanswered,
+        newEnquiries: enquiries.active.new,
+        overdueFollowUps: {
+          count: enquiries.overdue,
+          records: (overdueRows.data ?? []).flatMap((r) =>
+            r.follow_up_on ? [{ id: r.id, name: r.name, dueOn: r.follow_up_on }] : [],
+          ),
+        },
         failedEmails,
         adventures,
         destinations,

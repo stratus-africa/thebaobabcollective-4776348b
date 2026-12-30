@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Building,
   FileText,
@@ -22,7 +21,7 @@ import { EnquiryAnalytics, type ReportFilter } from "@/components/admin/dashboar
 import { RecentActivity } from "@/components/admin/dashboard/RecentActivity";
 import { SummaryCards } from "@/components/admin/dashboard/SummaryCards";
 import { Button } from "@/components/ui/button";
-import { adminDashboard } from "@/lib/dashboard.functions";
+import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
 import { REPORT_RANGES } from "@/lib/enquiry-trends";
 
 type DashboardSearch = { range?: string; from?: string; to?: string };
@@ -64,12 +63,7 @@ function Dashboard() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
-  const fn = useServerFn(adminDashboard);
-  const { data, isLoading, isError, isFetching } = useQuery({
-    queryKey: ["admin-dashboard"],
-    queryFn: () => fn(),
-    staleTime: 30_000,
-  });
+  const { data, isLoading, isError, isFetching } = useAdminDashboard();
   const [name, setName] = useState("Admin");
   useEffect(() => {
     void supabase.auth.getUser().then(({ data: u }) => {
@@ -179,7 +173,7 @@ function Dashboard() {
             </p>
           </div>
           <Button asChild>
-            <Link to="/admin/enquiries">
+            <Link to="/admin/enquiries" search={unanswered > 0 ? { status: "new" } : {}}>
               <MessageSquare />
               {unanswered > 0
                 ? `Review ${unanswered} new ${unanswered === 1 ? "enquiry" : "enquiries"}`

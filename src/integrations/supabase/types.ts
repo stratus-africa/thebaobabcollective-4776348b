@@ -396,12 +396,14 @@ export type Database = {
         Row: {
           accommodation_style: string | null
           adults: number | null
+          archived_at: string | null
           budget: string | null
           children: number | null
           created_at: string
           destination: string | null
           email: string
           experiences: string[] | null
+          follow_up_on: string | null
           handled_at: string | null
           handled_by: string | null
           id: string
@@ -409,6 +411,7 @@ export type Database = {
           message_id: string | null
           name: string
           phone: string
+          priority: string
           referral_source: string | null
           source_url: string | null
           status: string
@@ -421,12 +424,14 @@ export type Database = {
         Insert: {
           accommodation_style?: string | null
           adults?: number | null
+          archived_at?: string | null
           budget?: string | null
           children?: number | null
           created_at?: string
           destination?: string | null
           email: string
           experiences?: string[] | null
+          follow_up_on?: string | null
           handled_at?: string | null
           handled_by?: string | null
           id?: string
@@ -434,6 +439,7 @@ export type Database = {
           message_id?: string | null
           name: string
           phone: string
+          priority?: string
           referral_source?: string | null
           source_url?: string | null
           status?: string
@@ -445,12 +451,14 @@ export type Database = {
         Update: {
           accommodation_style?: string | null
           adults?: number | null
+          archived_at?: string | null
           budget?: string | null
           children?: number | null
           created_at?: string
           destination?: string | null
           email?: string
           experiences?: string[] | null
+          follow_up_on?: string | null
           handled_at?: string | null
           handled_by?: string | null
           id?: string
@@ -458,6 +466,7 @@ export type Database = {
           message_id?: string | null
           name?: string
           phone?: string
+          priority?: string
           referral_source?: string | null
           source_url?: string | null
           status?: string
@@ -467,6 +476,108 @@ export type Database = {
           trip_type?: string | null
         }
         Relationships: []
+      }
+      enquiry_events: {
+        Row: {
+          created_at: string
+          enquiry_id: string
+          from_value: string
+          id: string
+          kind: string
+          to_value: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          enquiry_id: string
+          from_value: string
+          id?: string
+          kind: string
+          to_value: string
+        }
+        Update: {
+          created_at?: string
+          enquiry_id?: string
+          from_value?: string
+          id?: string
+          kind?: string
+          to_value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enquiry_events_enquiry_id_fkey"
+            columns: ["enquiry_id"]
+            isOneToOne: false
+            referencedRelation: "enquiries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      enquiry_followups: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          due_on: string
+          enquiry_id: string
+          id: string
+          outcome: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          due_on: string
+          enquiry_id: string
+          id?: string
+          outcome?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          due_on?: string
+          enquiry_id?: string
+          id?: string
+          outcome?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enquiry_followups_enquiry_id_fkey"
+            columns: ["enquiry_id"]
+            isOneToOne: false
+            referencedRelation: "enquiries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      enquiry_notes: {
+        Row: {
+          created_at: string
+          enquiry_id: string
+          id: string
+          note: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          enquiry_id: string
+          id?: string
+          note: string
+        }
+        Update: {
+          created_at?: string
+          enquiry_id?: string
+          id?: string
+          note?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enquiry_notes_enquiry_id_fkey"
+            columns: ["enquiry_id"]
+            isOneToOne: false
+            referencedRelation: "enquiries"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       faqs: {
         Row: {
@@ -975,6 +1086,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      enquiry_counts: {
+        Args: { _today: string }
+        Returns: {
+          archived: boolean
+          overdue: number
+          status: string
+          total: number
+          upcoming: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

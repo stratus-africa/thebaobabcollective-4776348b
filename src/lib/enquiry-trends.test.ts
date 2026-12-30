@@ -59,7 +59,22 @@ describe("summarizeEnquiries", () => {
     expect(report.points[5]).toMatchObject({ label: "29 Dec", received: 0, handled: 1 });
     expect(report).toMatchObject({ received: 1, handled: 1 });
     expect(report.previous).toEqual({ received: 1, handled: 0 });
-    expect(report.status).toEqual({ new: 1, handled: 0, spam: 1 });
+    expect(report.status).toMatchObject({ new: 1, handled: 0, spam: 1 });
+  });
+
+  it("counts every step after New as handled and reports each status separately", () => {
+    const answered = { created_at: "2026-12-28T09:00:00Z", handled_at: "2026-12-28T12:00:00Z" };
+    const report = summarizeEnquiries(
+      [
+        { ...answered, status: "contacted" },
+        { ...answered, status: "confirmed" },
+        { ...answered, status: "handled" },
+      ],
+      resolvePeriod("7d", "2026-12-30"),
+      TZ,
+    );
+    expect(report.handled).toBe(3);
+    expect(report.status).toMatchObject({ contacted: 1, confirmed: 1, handled: 1, new: 0 });
   });
 
   it("covers every day once when grouping into weeks and months", () => {

@@ -1,4 +1,5 @@
 import type { AdventuresSignature } from "@/lib/adventures.functions";
+import { formatDay } from "@/lib/enquiry-trends";
 import {
   calculateCompleteness,
   destinationGaps,
@@ -83,6 +84,7 @@ export function findBrokenImages(
 /** Builds the Action Required list. Only conditions found in the saved data are returned. */
 export function buildAttention(input: {
   newEnquiries: number;
+  overdueFollowUps: { count: number; records: { id: string; name: string; dueOn: string }[] };
   failedEmails: { id: string; name: string }[];
   adventures: AdventuresSignature[];
   destinations: DestinationRow[];
@@ -122,9 +124,24 @@ export function buildAttention(input: {
     description: "Waiting for a reply",
     count: input.newEnquiries,
     severity: "urgent",
-    to: "/admin/enquiries",
+    to: "/admin/enquiries?status=new",
     actionText: "Review",
     records: [],
+  });
+  const overdue = input.overdueFollowUps;
+  add({
+    id: "overdue-follow-ups",
+    title: `Overdue ${plural(overdue.count, "follow-up")}`,
+    description: "The follow-up date has passed",
+    count: overdue.count,
+    severity: "urgent",
+    to: "/admin/enquiries?followUp=overdue",
+    actionText: "Review",
+    records: overdue.records.map((e) => ({
+      label: e.name,
+      detail: `Was due ${formatDay(e.dueOn, true)}`,
+      to: `/admin/enquiries?id=${e.id}`,
+    })),
   });
   const imageProblem = (image: string | null | undefined) =>
     !image?.trim()

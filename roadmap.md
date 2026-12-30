@@ -4,7 +4,7 @@
 - [x] Rebuild all remaining admin pages (Adventures, Destinations, Lodges, Journal, Menu, Settings, Media, Enquiries, Subscribers, Landing Pages) to match the new admin look; Trustpilot has its own Settings tab.
 - [x] Refine the public header, homepage typography and experience cards while preserving the safari colours; verify desktop and mobile navigation and enquiries.
 - [x] Admin brief Phase 1: dashboard figures, Action Required, enquiry analytics, activity, menu groups (Bookings stays removed).
-- [ ] Admin brief Phase 2: enquiry CRM (waits for the owner to start it).
-- [ ] Admin brief Phase 3: content management (after Phase 2).
+- [x] Admin brief Phase 2: enquiry statuses, priorities, notes, follow-ups, filters, detail panel and history.
+- [ ] Admin brief Phase 3: content management (waits for the owner to start it).
 - [ ] Admin brief Phase 4: security review and audit log (after Phase 3).
 - [ ] Admin brief Phase 5: analytics and optimisation (after Phase 4).

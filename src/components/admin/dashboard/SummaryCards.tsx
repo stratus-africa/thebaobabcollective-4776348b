@@ -22,8 +22,9 @@ export function SummaryCards({ data, loading }: { data?: DashboardData; loading:
       value: data?.enquiries.total,
       rows: [
         ["New, unanswered", data?.enquiries.new],
-        ["Handled", data?.enquiries.handled],
-        ["Spam", data?.enquiries.spam],
+        ["Contacted", data?.enquiries.contacted],
+        ["Confirmed", data?.enquiries.confirmed],
+        ["Unresolved", data?.enquiries.unresolved],
       ],
       link: { to: "/admin/enquiries", label: "Manage enquiries" },
     },

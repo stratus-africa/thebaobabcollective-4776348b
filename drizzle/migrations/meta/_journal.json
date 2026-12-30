@@ -15,6 +15,20 @@
       "when": 1797681348727,
       "tag": "0001_restrict_adventures_page_blocks_read",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798618447992,
+      "tag": "0002_enquiry_crm",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798618461320,
+      "tag": "0003_enquiry_crm_policy_speed",
+      "breakpoints": true
     }
   ]
 }

@@ -22,6 +22,8 @@ import {
   percentChange,
   type ReportRange,
 } from "@/lib/enquiry-trends";
+import { STATUS_COLOURS } from "@/components/admin/enquiries/EnquiryBadges";
+import { ALL_STATUSES, STATUS_LABELS } from "@/lib/enquiry-workflow";
 import { DashboardPanel } from "./DashboardPanel";
 
 export type ReportFilter = { range: ReportRange; from?: string; to?: string };
@@ -80,26 +82,10 @@ export function EnquiryAnalytics({
     });
   };
 
-  const statuses = [
-    {
-      label: "New",
-      value: report?.status.new ?? 0,
-      stroke: "stroke-chart-amber",
-      dot: "bg-chart-amber",
-    },
-    {
-      label: "Handled",
-      value: report?.status.handled ?? 0,
-      stroke: "stroke-chart-green",
-      dot: "bg-chart-green",
-    },
-    {
-      label: "Spam",
-      value: report?.status.spam ?? 0,
-      stroke: "stroke-chart-slate",
-      dot: "bg-chart-slate",
-    },
-  ];
+  // "Handled" is historical, so it only appears while the period contains such records.
+  const statuses = ALL_STATUSES.filter((s) => s !== "handled" || report?.status.handled).map(
+    (s) => ({ label: STATUS_LABELS[s], value: report?.status[s] ?? 0, ...STATUS_COLOURS[s] }),
+  );
   const statusTotal = statuses.reduce((sum, s) => sum + s.value, 0);
   const period = report?.period;
 
@@ -218,8 +204,8 @@ export function EnquiryAnalytics({
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            Received and handled totals leave out spam. Handled enquiries count on the day you
-            handled them.
+            Received and handled totals leave out spam. An enquiry counts as handled on the day you
+            first moved it on from New.
           </p>
         </div>
       )}

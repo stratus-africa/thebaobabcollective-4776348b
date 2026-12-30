@@ -1,3 +1,5 @@
+import { ALL_STATUSES, isHandled, toStatus, type EnquiryStatus } from "@/lib/enquiry-workflow";
+
 export type EnquiryRow = { created_at: string; status: string; handled_at: string | null };
 
 export const REPORT_RANGES = [
@@ -22,7 +24,7 @@ export type EnquiryReport = {
   handled: number;
   previous: { received: number; handled: number };
   /** Current status of the enquiries received in the period. */
-  status: { new: number; handled: number; spam: number };
+  status: Record<EnquiryStatus, number>;
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -56,6 +58,12 @@ export function createLocalClock(timeZone: string) {
     const parts = Object.fromEntries(format.formatToParts(instant).map((p) => [p.type, p.value]));
     return { day: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
   };
+}
+
+/** Today's calendar day (YYYY-MM-DD) where the administrator is. */
+export function localToday() {
+  return createLocalClock(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC")(new Date())
+    .day;
 }
 
 function lastYear(key: string) {
@@ -127,7 +135,7 @@ function buildBuckets({ from, to }: ReportPeriod): Bucket[] {
 }
 
 /**
- * Received counts use the day an enquiry arrived; handled counts use the day it was marked handled.
+ * Received counts use the day an enquiry arrived; handled counts use the day it first moved on from New.
  * Spam is left out of both and only appears in the status breakdown.
  */
 export function summarizeEnquiries(
@@ -141,7 +149,7 @@ export function summarizeEnquiries(
     received: 0,
     handled: 0,
     previous: { received: 0, handled: 0 },
-    status: { new: 0, handled: 0, spam: 0 },
+    status: Object.fromEntries(ALL_STATUSES.map((s) => [s, 0])) as Record<EnquiryStatus, number>,
   };
   const count = (iso: string, key: "received" | "handled") => {
     const { day, hour } = clock(new Date(iso));
@@ -156,13 +164,11 @@ export function summarizeEnquiries(
   for (const row of rows) {
     const { day } = clock(new Date(row.created_at));
     if (day >= period.from && day <= period.to) {
-      if (row.status === "spam") report.status.spam += 1;
-      else if (row.status === "handled") report.status.handled += 1;
-      else report.status.new += 1;
+      report.status[toStatus(row.status)] += 1;
     }
     if (row.status === "spam") continue;
     count(row.created_at, "received");
-    if (row.status === "handled") count(row.handled_at ?? row.created_at, "handled");
+    if (isHandled(row.status)) count(row.handled_at ?? row.created_at, "handled");
   }
   return {
     period,

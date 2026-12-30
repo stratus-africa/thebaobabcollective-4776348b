@@ -8,6 +8,7 @@ import {
 
 const nothing = {
   newEnquiries: 0,
+  overdueFollowUps: { count: 0, records: [] },
   failedEmails: [],
   adventures: [],
   destinations: [],
@@ -46,6 +47,21 @@ describe("dashboard summary", () => {
       destinations: [{ ...place, image: gone, published: true, description: "Coast" }],
     });
     expect(items.map((i) => [i.id, i.count])).toEqual([["destination-images", 1]]);
+  });
+
+  it("links an overdue follow-up to its enquiry", () => {
+    const [item] = buildAttention({
+      ...nothing,
+      overdueFollowUps: { count: 1, records: [{ id: "e1", name: "Amina", dueOn: "2026-12-29" }] },
+    });
+    expect(item).toMatchObject({
+      count: 1,
+      severity: "urgent",
+      to: "/admin/enquiries?followUp=overdue",
+      records: [
+        { label: "Amina", detail: "Was due 29 Dec 2026", to: "/admin/enquiries?id=e1" },
+      ],
+    });
   });
 
   it("counts published, unpublished and incomplete destinations", () => {

@@ -1,9 +1,8 @@
 import { createFileRoute, Outlet, Link, useRouterState, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
 import { supabase } from "@/integrations/supabase/client";
-import { adminDashboard, type DashboardData } from "@/lib/dashboard.functions";
+import type { DashboardData } from "@/lib/dashboard.functions";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -344,12 +343,7 @@ function AdminLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [user, setUser] = useState<string | null>(null);
   const [open, setOpen] = useState(true);
-  const dashFn = useServerFn(adminDashboard);
-  const { data: dashboardData } = useQuery({
-    queryKey: ["admin-dashboard"],
-    queryFn: () => dashFn(),
-    staleTime: 30_000,
-  });
+  const { data: dashboardData } = useAdminDashboard();
   // Dialogs and menus open outside the layout, so the admin look is applied to the whole page while it is open.
   useEffect(() => {
     document.body.classList.add("admin-theme");
