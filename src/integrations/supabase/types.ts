@@ -246,6 +246,8 @@ export type Database = {
           published: boolean
           region: string
           related_destinations: string[] | null
+          seo_description: string | null
+          seo_title: string | null
           short_description: string | null
           slug: string
           sort_order: number
@@ -271,6 +273,8 @@ export type Database = {
           published?: boolean
           region: string
           related_destinations?: string[] | null
+          seo_description?: string | null
+          seo_title?: string | null
           short_description?: string | null
           slug: string
           sort_order?: number
@@ -295,6 +299,8 @@ export type Database = {
           published?: boolean
           region?: string
           related_destinations?: string[] | null
+          seo_description?: string | null
+          seo_title?: string | null
           short_description?: string | null
           slug?: string
           sort_order?: number
@@ -776,6 +782,7 @@ export type Database = {
           amenities: string[]
           created_at: string
           description: string
+          destination_id: string | null
           gallery: string[]
           hero_image: string
           id: string
@@ -783,6 +790,8 @@ export type Database = {
           name: string
           price_from_usd: number | null
           published: boolean
+          seo_description: string | null
+          seo_title: string | null
           slug: string
           sort_order: number
           updated_at: string
@@ -792,6 +801,7 @@ export type Database = {
           amenities?: string[]
           created_at?: string
           description: string
+          destination_id?: string | null
           gallery?: string[]
           hero_image: string
           id?: string
@@ -799,6 +809,8 @@ export type Database = {
           name: string
           price_from_usd?: number | null
           published?: boolean
+          seo_description?: string | null
+          seo_title?: string | null
           slug: string
           sort_order?: number
           updated_at?: string
@@ -807,6 +819,7 @@ export type Database = {
           amenities?: string[]
           created_at?: string
           description?: string
+          destination_id?: string | null
           gallery?: string[]
           hero_image?: string
           id?: string
@@ -814,11 +827,21 @@ export type Database = {
           name?: string
           price_from_usd?: number | null
           published?: boolean
+          seo_description?: string | null
+          seo_title?: string | null
           slug?: string
           sort_order?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "lodges_destination_id_fkey"
+            columns: ["destination_id"]
+            isOneToOne: false
+            referencedRelation: "destinations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       newsletter_subscribers: {
         Row: {
