@@ -8,6 +8,7 @@ import { ImageUploader } from "@/components/admin/ImageUploader";
 import { MultiImageUploader } from "@/components/admin/MultiImageUploader";
 import { Completeness, ContentStatusBadge } from "@/components/admin/content/ContentManager";
 import { LinesField } from "@/components/admin/content/LinesField";
+import { AdventureListField } from "@/components/admin/content/AdventureListField";
 import { SeoFields } from "@/components/admin/content/SeoFields";
 import { UnsavedGuard } from "@/components/admin/content/UnsavedGuard";
 import { useRefreshContent } from "@/components/admin/content/use-refresh-content";
@@ -205,22 +206,31 @@ function AdventureEditor({ saved, isNew }: { saved: AdventuresSignature; isNew: 
                 onChange={(e) => set("description", e.target.value)}
               />
             </Field>
-            <LinesField
-              id="adventure-highlights"
+          </Panel>
+
+          <Panel title="Highlights and package details">
+            <p className="text-sm text-muted-foreground">
+              Keep each point short and clear. Add, remove or reorder items individually.
+            </p>
+            <AdventureListField
               label="Highlights"
+              tone="highlights"
+              placeholder="e.g. A sunrise game drive in the Maasai Mara"
               value={draft.highlights}
               onChange={(v) => set("highlights", v)}
             />
             <div className="grid gap-4 sm:grid-cols-2">
-              <LinesField
-                id="adventure-included"
+              <AdventureListField
                 label="Included"
+                tone="included"
+                placeholder="e.g. Accommodation and park entry fees"
                 value={draft.included}
                 onChange={(v) => set("included", v)}
               />
-              <LinesField
-                id="adventure-not-included"
+              <AdventureListField
                 label="Not included"
+                tone="excluded"
+                placeholder="e.g. International flights and travel insurance"
                 value={draft.notIncluded}
                 onChange={(v) => set("notIncluded", v)}
               />
@@ -353,10 +363,7 @@ function AdventureEditor({ saved, isNew }: { saved: AdventuresSignature; isNew: 
           </Panel>
 
           <Panel title="Main photo">
-            <ImageUploader
-              value={draft.image}
-              onChange={(url) => set("image", url)}
-            />
+            <ImageUploader value={draft.image} onChange={(url) => set("image", url)} />
             <Field id="adventure-alt" label="Photo description">
               <Input
                 id="adventure-alt"

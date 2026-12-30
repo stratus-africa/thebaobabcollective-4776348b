@@ -46,9 +46,12 @@ export function Navbar() {
     queryFn: () => fetchFooter({ data: { key: "footer" } }),
     staleTime: 5 * 60_000,
   });
-  const trustpilotUrl = typeof footer?.["trustpilot_url"] === "string" ? footer["trustpilot_url"] : "";
-  const trustpilotScore = typeof footer?.["trustpilot_score"] === "string" ? footer["trustpilot_score"] : "";
-  const trustpilotReviews = typeof footer?.["trustpilot_reviews"] === "string" ? footer["trustpilot_reviews"] : "";
+  const trustpilotUrl =
+    typeof footer?.["trustpilot_url"] === "string" ? footer["trustpilot_url"] : "";
+  const trustpilotScore =
+    typeof footer?.["trustpilot_score"] === "string" ? footer["trustpilot_score"] : "";
+  const trustpilotReviews =
+    typeof footer?.["trustpilot_reviews"] === "string" ? footer["trustpilot_reviews"] : "";
   const headerRef = useRef<HTMLElement>(null);
 
   const primaryItems = menu.primary.filter((i) => !i.hidden);
@@ -90,7 +93,12 @@ export function Navbar() {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        headerRef.current
+          ?.querySelector<HTMLButtonElement>('[aria-controls="mobile-nav"]')
+          ?.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -118,8 +126,10 @@ export function Navbar() {
   const overlay = !!menu.transparentOverHero;
 
   const linkBaseStyles =
-    "relative whitespace-nowrap rounded-sm text-[14px] tracking-normal font-medium px-1 py-2 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-gold after:transition-all after:duration-200 hover:after:w-full";
-  const linkColor = overlay ? "text-cream/85 hover:text-cream" : "text-foreground/80 hover:text-foreground";
+    "relative whitespace-nowrap rounded-md text-[14px] tracking-normal font-semibold px-2.5 py-2.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold after:absolute after:bottom-1 after:left-2.5 after:h-px after:w-0 after:bg-gold after:transition-all after:duration-200 hover:after:w-[calc(100%-1.25rem)]";
+  const linkColor = overlay
+    ? "text-cream/90 hover:text-cream hover:bg-cream/10"
+    : "text-foreground/80 hover:text-foreground hover:bg-muted";
   const activeLinkColor = overlay ? "text-cream" : "text-foreground";
 
   const topBar =
@@ -140,10 +150,12 @@ export function Navbar() {
 
         <div
           className={`${
-            overlay ? "bg-transparent" : "bg-background border-b border-border/40"
+            overlay
+              ? "bg-forest/55 backdrop-blur-md border-b border-cream/15"
+              : "bg-background/95 backdrop-blur-md border-b border-border/40"
           } ${scrolled && !overlay ? "shadow-sm" : ""} transition-all duration-300`}
         >
-          <div className="max-w-[1920px] mx-auto px-5 sm:px-8 lg:px-12 py-3 flex items-center gap-3 lg:gap-6">
+          <div className="max-w-[1920px] mx-auto px-5 sm:px-8 lg:px-12 py-3 flex items-center gap-3 min-[1360px]:gap-5">
             {/* Logo */}
             <Link
               to="/"
@@ -168,7 +180,10 @@ export function Navbar() {
             </Link>
 
             {/* Desktop Navigation */}
-            <nav aria-label="Primary" className="hidden lg:flex flex-1 items-center justify-center gap-4 xl:gap-8">
+            <nav
+              aria-label="Primary"
+              className="hidden min-[1360px]:flex min-w-0 flex-1 items-center justify-center gap-1 2xl:gap-4"
+            >
               {primaryItems.map((item, i) => {
                 const isActive = isRouteActive(item.to, location.pathname);
                 const hasChildren = item.children && item.children.length > 0;
@@ -228,15 +243,15 @@ export function Navbar() {
                   onKeyDown={(e) => {
                     if (e.key === "Escape" && moreOpen) {
                       setMoreOpen(false);
-                      (e.currentTarget.querySelector("button") as HTMLButtonElement | null)?.focus();
+                      (
+                        e.currentTarget.querySelector("button") as HTMLButtonElement | null
+                      )?.focus();
                     }
                   }}
                 >
                   <Button
                     variant="ghost"
                     type="button"
-                    onMouseEnter={() => setMoreOpen(true)}
-                    onFocus={() => setMoreOpen(true)}
                     onClick={() => setMoreOpen((o) => !o)}
                     aria-haspopup="menu"
                     aria-expanded={moreOpen}
@@ -252,14 +267,14 @@ export function Navbar() {
                   </Button>
                   {moreOpen && (
                     <div className="absolute right-0 top-full pt-3" role="menu">
-                      <div className="bg-background border border-border shadow-lg py-2 min-w-[220px]">
+                      <div className="bg-background border border-border border-t-2 border-t-gold shadow-xl py-2 min-w-[220px]">
                         {moreItems.map((m, i) => (
                           <Link
                             key={`${m.to}-${i}`}
                             to={resolveNavTo(m.to) as any}
                             role="menuitem"
                             onClick={() => setMoreOpen(false)}
-                            className="block px-5 py-2 text-[14px] tracking-[0.2em] uppercase font-semibold text-foreground/80 hover:text-foreground hover:bg-cream focus:outline-none focus-visible:bg-cream focus-visible:text-foreground transition-colors"
+                            className="mx-2 block rounded-md px-3 py-2.5 text-[14px] font-medium text-foreground/80 hover:text-forest hover:bg-cream focus:outline-none focus-visible:bg-cream focus-visible:text-forest transition-colors"
                           >
                             {m.label}
                           </Link>
@@ -272,9 +287,13 @@ export function Navbar() {
             </nav>
 
             {/* Right side actions */}
-            <div className="hidden lg:flex items-center gap-3 shrink-0">
+            <div className="hidden min-[1360px]:flex items-center gap-2 shrink-0">
               <div className={activeLinkColor}>
-                <TrustpilotLogo url={trustpilotUrl} score={trustpilotScore} reviews={trustpilotReviews} />
+                <TrustpilotLogo
+                  url={trustpilotUrl}
+                  score={trustpilotScore}
+                  reviews={trustpilotReviews}
+                />
               </div>
               <Button asChild variant="ghost" size="icon" className={`h-10 w-10 ${linkColor}`}>
                 <Link to="/adventures" aria-label="Browse adventures" title="Browse adventures">
@@ -283,12 +302,19 @@ export function Navbar() {
               </Button>
 
               {isAdmin ? (
-                <AdminMenu adminMenuOpen={adminMenuOpen} setAdminMenuOpen={setAdminMenuOpen} signOut={signOut} />
+                <AdminMenu
+                  adminMenuOpen={adminMenuOpen}
+                  setAdminMenuOpen={setAdminMenuOpen}
+                  signOut={signOut}
+                />
               ) : null}
 
               {menu.ctaTo ? (
                 <Button asChild variant="safari" className="h-11 rounded-md px-5 text-[13px]">
-                  <Link to={menu.ctaTo as any}>{menu.ctaLabel}<ArrowUpRight aria-hidden="true" /></Link>
+                  <Link to={menu.ctaTo as any}>
+                    {menu.ctaLabel}
+                    <ArrowUpRight aria-hidden="true" />
+                  </Link>
                 </Button>
               ) : (
                 <EnquireDialog
@@ -308,25 +334,42 @@ export function Navbar() {
               )}
             </div>
 
-            <div className={`ml-auto lg:hidden flex flex-col sm:flex-row items-center gap-2 ${activeLinkColor}`}>
-              <TrustpilotLogo url={trustpilotUrl} score={trustpilotScore} reviews={trustpilotReviews} />
+            <div
+              className={`ml-auto min-[1360px]:hidden flex flex-col sm:flex-row items-center gap-2 ${activeLinkColor}`}
+            >
+              <TrustpilotLogo
+                url={trustpilotUrl}
+                score={trustpilotScore}
+                reviews={trustpilotReviews}
+              />
               {menu.ctaTo ? (
                 <Button asChild variant="safari" className="h-10 px-3 text-xs">
-                  <Link to={menu.ctaTo as any}>{menu.ctaLabel}<ArrowUpRight aria-hidden="true" /></Link>
+                  <Link to={menu.ctaTo as any}>
+                    {menu.ctaLabel}
+                    <ArrowUpRight aria-hidden="true" />
+                  </Link>
                 </Button>
               ) : (
-                <EnquireDialog autosaveKey="enquire:navbar" trigger={
-                  <Button variant="safari" className="h-10 px-3 text-xs" aria-label={`${menu.ctaLabel} — open enquiry form`}>
-                    {menu.ctaLabel}<ArrowUpRight aria-hidden="true" />
-                  </Button>
-                } />
+                <EnquireDialog
+                  autosaveKey="enquire:navbar"
+                  trigger={
+                    <Button
+                      variant="safari"
+                      className="h-10 px-3 text-xs"
+                      aria-label={`${menu.ctaLabel} — open enquiry form`}
+                    >
+                      {menu.ctaLabel}
+                      <ArrowUpRight aria-hidden="true" />
+                    </Button>
+                  }
+                />
               )}
             </div>
             {/* Mobile menu button */}
             <Button
               variant="ghost"
               type="button"
-              className={`lg:hidden h-11 w-11 shrink-0 p-2.5 ${linkColor}`}
+              className={`min-[1360px]:hidden h-11 w-11 shrink-0 p-2.5 ${linkColor}`}
               onClick={() => setOpen((o) => !o)}
               aria-label={open ? "Close menu" : "Open menu"}
               aria-expanded={open}
@@ -380,7 +423,9 @@ function DesktopDropdown({
       className="relative"
       onMouseEnter={() => onOpenChange(true)}
       onMouseLeave={() => onOpenChange(false)}
-      onFocus={() => onOpenChange(true)}
+      onFocus={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) onOpenChange(true);
+      }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) onOpenChange(false);
       }}
@@ -394,6 +439,7 @@ function DesktopDropdown({
       <Link
         to={resolveNavTo(item.to) as any}
         aria-haspopup="menu"
+        aria-current={isActive ? "page" : undefined}
         aria-expanded={open}
         className={`${linkBaseStyles} inline-flex items-center gap-1 ${isActive ? activeLinkColor + " after:w-[80%]" : linkColor}`}
       >
@@ -406,14 +452,14 @@ function DesktopDropdown({
       </Link>
       {open && kids.length > 0 && (
         <div className="absolute left-0 top-full pt-3 z-50" role="menu">
-          <div className="bg-background border border-border shadow-lg py-3 min-w-[260px]">
+          <div className="bg-background border border-border border-t-2 border-t-gold shadow-xl py-3 min-w-[260px]">
             {kids.map((c) => (
               <Link
                 key={c.to}
                 to={resolveNavTo(c.to) as any}
                 role="menuitem"
                 onClick={() => onOpenChange(false)}
-                className="block px-6 py-2.5 text-[13px] tracking-[0.2em] uppercase font-semibold text-foreground/70 hover:text-foreground hover:bg-cream/50 focus:outline-none focus-visible:bg-cream focus-visible:text-foreground transition-colors"
+                className="mx-2 block rounded-md px-4 py-2.5 text-[14px] font-medium text-foreground/80 hover:text-forest hover:bg-cream focus:outline-none focus-visible:bg-cream focus-visible:text-forest transition-colors"
               >
                 {c.label}
               </Link>
@@ -519,7 +565,7 @@ function MobileMenu({
       id="mobile-nav"
       role="navigation"
       aria-label="Mobile"
-      className="lg:hidden border-t border-border/40 bg-background px-6 py-4 flex flex-col gap-3 max-h-[80vh] overflow-y-auto"
+      className="min-[1360px]:hidden border-t border-border/40 bg-background px-6 py-4 flex flex-col gap-3 max-h-[80vh] overflow-y-auto"
     >
       {[...primaryItems, ...moreItems].map((item, i) => {
         const rawChildren = ("children" in item ? item.children : undefined) as
@@ -531,18 +577,18 @@ function MobileMenu({
             <Link
               to={resolveNavTo(item.to) as any}
               onClick={() => onClose()}
-              className="text-[14px] tracking-[0.2em] uppercase text-foreground/80 hover:text-foreground py-2 block rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+              className="text-base font-semibold text-forest hover:bg-cream px-3 py-3 block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
             >
               {item.label}
             </Link>
             {children.length > 0 && (
-              <div className="pl-4 mt-1 flex flex-col gap-1">
+              <div className="ml-3 border-l border-gold/30 pl-3 mt-1 flex flex-col gap-1">
                 {children.map((c) => (
                   <Link
                     key={c.to}
                     to={resolveNavTo(c.to) as any}
                     onClick={() => onClose()}
-                    className="text-[13px] tracking-[0.2em] uppercase text-foreground/60 hover:text-foreground py-2.5 block rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+                    className="text-sm text-foreground/70 hover:text-forest hover:bg-cream px-3 py-2.5 block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
                   >
                     {c.label}
                   </Link>

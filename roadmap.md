@@ -8,3 +8,5 @@
 - [x] Admin brief Phase 3: shared content lists, completeness, publishing, bulk actions, previews, search texts and Media Library use checks.
 - [ ] Admin brief Phase 4: security review and audit log (waits for the owner to start it; include closing direct database reads of draft adventures once this version is published).
 - [ ] Admin brief Phase 5: analytics and optimisation (after Phase 4).
+
+- [x] Refine adventure Highlights / Included / Not included editing and the public main menu; verify desktop and phone interactions.
