@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowRight,
   MapPin,
@@ -25,6 +25,13 @@ import { getAdventuresPage } from "@/lib/adventures.functions";
 import { getDestinations, getLodges } from "@/lib/cms.functions";
 import { resolveImageSource } from "@/lib/image-resolution";
 import { errorMessage } from "@/lib/route-error";
+import { FormattedText } from "@/components/site/FormattedText";
+import { Lightbox } from "@/components/site/Lightbox";
+import { PreviewNotice } from "@/components/site/PreviewNotice";
+import { SiteImage } from "@/components/site/SiteImage";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
+import { parsePreviewSearch, previewAdventure } from "@/lib/content-preview.functions";
+import { plainText } from "@/lib/plain-text";
 
 const adventuresQuery = queryOptions({
   queryKey: ["adventures-page"],
@@ -42,21 +49,25 @@ const lodgesQuery = queryOptions({
 });
 
 export const Route = createFileRoute("/adventures/$slug")({
-  loader: async ({ params, context }) => {
+  validateSearch: parsePreviewSearch,
+  loaderDeps: ({ search }) => ({ preview: search.preview }),
+  loader: async ({ params, context, deps }) => {
     const page = await context.queryClient.ensureQueryData(adventuresQuery);
     await Promise.all([
       context.queryClient.ensureQueryData(destinationsQuery),
       context.queryClient.ensureQueryData(lodgesQuery),
     ]);
-    const adventure = page.signatures.find((s) => s.slug === params.slug);
+    const adventure = deps.preview
+      ? await previewAdventure(params.slug, deps.preview)
+      : page.signatures.find((s) => s.slug === params.slug);
     if (!adventure) throw notFound();
     return { adventure };
   },
-  head: ({ loaderData, params }) => {
+  head: ({ loaderData, params, match }) => {
     const a = loaderData?.adventure;
-    const title = a ? `${a.name} — The Baobab Collective` : "Adventure — The Baobab Collective";
+    const title = a?.seoTitle || (a ? `${a.name} — The Baobab Collective` : "Adventure — The Baobab Collective");
     const desc =
-      a?.shortDescription || a?.description || "Discover a bespoke Kenya safari adventure with The Baobab Collective.";
+      a?.seoDescription || a?.shortDescription || a?.description || "Discover a bespoke Kenya safari adventure with The Baobab Collective.";
     const url = `https://thebaobabcollective.co.uk/adventures/${params.slug}`;
 
     const ldTrip = a
@@ -95,6 +106,7 @@ export const Route = createFileRoute("/adventures/$slug")({
       meta: [
         { title },
         { name: "description", content: desc },
+        ...(match.search.preview ? [{ name: "robots", content: "noindex" }] : []),
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "article" },
@@ -139,31 +151,33 @@ export const Route = createFileRoute("/adventures/$slug")({
 });
 
 function AdventureDetailPage() {
-  const { slug } = Route.useParams();
+  const { adventure: a } = Route.useLoaderData();
+  const { preview } = Route.useSearch();
+  const { formatPrice } = useSiteSettings();
+  const [photo, setPhoto] = useState<number | null>(null);
   const { data: page } = useSuspenseQuery(adventuresQuery);
   const { data: allDestinations } = useSuspenseQuery(destinationsQuery);
   const { data: lodges } = useSuspenseQuery(lodgesQuery);
 
-  const a = useMemo(() => {
-    const found = page.signatures.find((s) => s.slug === slug);
-    if (!found) throw notFound();
-    return found;
-  }, [page, slug]);
-
   const diffMeta = getHumanDifficulty(a.difficulty);
   const heroImage = resolveImageSource(a.image) ?? null;
   const url = `https://thebaobabcollective.co.uk/adventures/${a.slug}`;
+  const gallery = (a.gallery ?? []).map((src, i) => ({ src, alt: `${a.name}, photo ${i + 1}` }));
   const included = a.included ?? [];
   const notIncluded = a.notIncluded ?? [];
 
   const relatedLodges = useMemo(() => {
     const region = (a.region || "").toLowerCase();
+    const linkedIds = (allDestinations ?? [])
+      .filter((d: any) => (a.destinations ?? []).includes(d.name))
+      .map((d: any) => d.id);
     const destNames = (a.destinations || []).map((d) => d.toLowerCase());
     return (lodges ?? []).filter((l: any) => {
+      if (l.destination_id && linkedIds.length) return linkedIds.includes(l.destination_id);
       const loc = (l.location || "").toLowerCase();
       return loc.includes(region) || destNames.some((d) => loc.includes(d));
     });
-  }, [lodges, a]);
+  }, [lodges, allDestinations, a]);
 
   const relatedDestinations = useMemo(() => {
     if (!a.destinations || a.destinations.length === 0) return [];
@@ -188,6 +202,7 @@ function AdventureDetailPage() {
   return (
     <div className="bg-background min-h-screen selection:bg-gold selection:text-gold-foreground">
       <Navbar />
+      <PreviewNotice show={Boolean(preview)} />
       <main id="main-content">
         {/* ── CINEMATIC HERO ───────────────────────────────────────────── */}
         <section className="relative h-[65vh] min-h-[460px] max-h-[720px] flex items-end bg-forest text-cream overflow-hidden">
@@ -331,7 +346,10 @@ function AdventureDetailPage() {
                   WHY YOU'LL LOVE IT
                 </p>
                 <h2 className="font-serif text-3xl sm:text-4xl text-foreground mb-6">{a.name} Overview</h2>
-                <p className="text-foreground/80 text-lg sm:text-xl leading-relaxed font-sans">{a.description}</p>
+                <FormattedText
+                  value={a.description}
+                  className="text-foreground/80 text-lg sm:text-xl leading-relaxed font-sans"
+                />
               </div>
 
               {/* The Baobab Pick Note */}
@@ -422,7 +440,7 @@ function AdventureDetailPage() {
                           <h3 className="font-serif text-xl text-foreground mb-1">{lodge.name}</h3>
                           <p className="text-xs text-gold font-medium mb-3">{lodge.location}</p>
                           <p className="text-xs text-foreground/70 line-clamp-3 leading-relaxed mb-4">
-                            {lodge.description}
+                            {plainText(lodge.description)}
                           </p>
                         </div>
                         <Link
@@ -436,6 +454,41 @@ function AdventureDetailPage() {
                       </div>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {gallery.length > 0 && (
+                <div>
+                  <h2 className="font-serif text-3xl sm:text-4xl text-foreground mb-6">Gallery</h2>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+                    {gallery.map((g, i) => (
+                      <button
+                        type="button"
+                        key={g.src}
+                        onClick={() => setPhoto(i)}
+                        aria-label={`Open photo ${i + 1}`}
+                        className="group block aspect-[4/3] overflow-hidden rounded-lg"
+                      >
+                        <SiteImage
+                          src={g.src}
+                          alt={g.alt}
+                          loading="lazy"
+                          baseWidth={640}
+                          responsiveWidths={[320, 640, 960]}
+                          sizes="(min-width: 768px) 25vw, 50vw"
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  <Lightbox
+                    images={gallery}
+                    open={photo !== null}
+                    onOpenChange={(open) => !open && setPhoto(null)}
+                    index={photo ?? 0}
+                    onIndexChange={setPhoto}
+                    title={a.name}
+                  />
                 </div>
               )}
 
@@ -539,7 +592,7 @@ function AdventureDetailPage() {
                           </h3>
                           <p className="text-xs text-foreground/60 mb-3">{dest.region}</p>
                           <p className="text-xs text-foreground/75 line-clamp-2 leading-relaxed">
-                            {dest.short_description || dest.shortDescription || dest.description}
+                            {plainText(dest.short_description || dest.shortDescription || dest.description)}
                           </p>
                         </div>
                         <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between text-xs text-gold font-semibold uppercase tracking-[0.2em]">
@@ -559,7 +612,9 @@ function AdventureDetailPage() {
                 <p className="text-[10px] tracking-[0.3em] uppercase text-terracotta font-semibold mb-2">
                   BESPOKE KENYA ADVENTURE
                 </p>
-                <p className="font-serif text-3xl sm:text-4xl text-foreground mb-2">Price on Request</p>
+                <p className="font-serif text-3xl sm:text-4xl text-foreground mb-2">
+                  {a.priceFrom ? `From ${formatPrice(a.priceFrom)}` : "Price on Request"}
+                </p>
                 <p className="text-xs text-foreground/70 mb-8 leading-relaxed">
                   {a.nights ? `${a.nights} · ` : ""}Tailored to your travel dates, party size & camp preferences.
                 </p>

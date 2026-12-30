@@ -30,19 +30,6 @@ const ArticleSchema = z.object({
   published_at: z.string().nullable().optional(),
 });
 
-export const adminListArticles = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    await assertAdmin(context);
-    const { data, error } = await context.supabase
-      .from("journal_articles")
-      .select("*")
-      .order("published_at", { ascending: false, nullsFirst: true })
-      .order("created_at", { ascending: false });
-    if (error) throw new Error(error.message);
-    return data ?? [];
-  });
-
 export const adminUpsertArticle = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: unknown) => ArticleSchema.parse(d))
@@ -73,16 +60,6 @@ export const adminUpsertArticle = createServerFn({ method: "POST" })
     const { data: saved, error } = await context.supabase.from("journal_articles").upsert(row).select().single();
     if (error) throw new Error(error.message);
     return saved;
-  });
-
-export const adminDeleteArticle = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const { error } = await context.supabase.from("journal_articles").delete().eq("id", data.id);
-    if (error) throw new Error(error.message);
-    return { ok: true };
   });
 
 const UploadSchema = z.object({

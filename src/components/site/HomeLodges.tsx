@@ -1,3 +1,4 @@
+import { plainText } from "@/lib/plain-text";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -88,7 +89,7 @@ export function HomeLodges({ content }: { content?: Content | null } = {}) {
                   </h3>
 
                   <p className="text-foreground/70 text-sm leading-relaxed mb-6 line-clamp-3 flex-1">
-                    {lodge.description}
+                    {plainText(lodge.description)}
                   </p>
 
                   <div className="pt-4 border-t border-border/60 flex items-center justify-between">

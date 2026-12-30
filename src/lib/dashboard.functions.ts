@@ -131,7 +131,7 @@ export const adminDashboard = createServerFn({ method: "GET" })
       db.from("newsletter_subscribers").select("id", total),
       db
         .from("destinations")
-        .select("id, name, published, image, description, country, region, updated_at")
+        .select("id, name, published, image, description, short_description, country, region, best_months, best_season, seo_title, seo_description, updated_at")
         .order("updated_at", newest),
       // The public Adventures page is built from these saved records.
       db.from("adventures_page_blocks").select("signatures").limit(1).maybeSingle(),

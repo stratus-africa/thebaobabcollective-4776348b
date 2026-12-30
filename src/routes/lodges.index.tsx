@@ -1,3 +1,4 @@
+import { plainText } from "@/lib/plain-text";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
@@ -156,7 +157,7 @@ function LodgesGrid({ content }: { content: typeof PAGE_DEFAULTS.lodges_index })
                     {l.name}
                   </Link>
                 </h2>
-                <p className="text-foreground/70 text-sm leading-relaxed mb-5 line-clamp-3 flex-1">{l.description}</p>
+                <p className="text-foreground/70 text-sm leading-relaxed mb-5 line-clamp-3 flex-1">{plainText(l.description)}</p>
                 {l.amenities?.length ? (
                   <ul aria-label="Amenities" className="flex flex-wrap gap-1.5 mb-5">
                     {l.amenities.slice(0, 4).map((a: string) => (
@@ -201,7 +202,7 @@ function LodgesGrid({ content }: { content: typeof PAGE_DEFAULTS.lodges_index })
                 <div className="mt-4 pt-4 border-t border-border/40">
                   <ShareButtons
                     title={`${l.name} — ${l.location}`}
-                    description={l.description?.slice(0, 140)}
+                    description={plainText(l.description).slice(0, 140)}
                     label="Share lodge"
                   />
                 </div>

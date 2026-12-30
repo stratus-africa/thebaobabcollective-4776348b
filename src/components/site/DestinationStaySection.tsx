@@ -1,3 +1,4 @@
+import { plainText } from "@/lib/plain-text";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, MapPin, Sparkles } from "lucide-react";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
@@ -85,7 +86,7 @@ export function DestinationStaySection({ lodges, eyebrow, title, body }: Destina
                 </h3>
 
                 <p className="text-foreground/75 text-sm leading-relaxed mb-6 line-clamp-3 flex-1">
-                  {lodge.description}
+                  {plainText(lodge.description)}
                 </p>
 
                 <div className="pt-4 border-t border-border/60 flex items-center justify-between">

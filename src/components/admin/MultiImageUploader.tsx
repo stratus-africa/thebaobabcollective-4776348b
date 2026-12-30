@@ -7,7 +7,7 @@ import {
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { adminUploadImage, adminDeleteMedia } from "@/lib/admin.functions";
+import { adminUploadImage } from "@/lib/admin.functions";
 import { MediaLibraryPicker, MEDIA_LIBRARY_QUERY_KEY } from "@/components/admin/MediaLibraryPicker";
 
 const DEFAULT_ACCEPT = "image/png,image/jpeg,image/webp,image/gif,image/avif";
@@ -53,7 +53,6 @@ export function MultiImageUploader({
   className?: string;
 }) {
   const upload = useServerFn(adminUploadImage);
-  const deleteMedia = useServerFn(adminDeleteMedia);
   const queryClient = useQueryClient();
 
   const [pending, setPending] = useState<PendingItem[]>([]);
@@ -148,17 +147,9 @@ export function MultiImageUploader({
   }
 
 
-  async function removeAt(index: number) {
-    const url = items[index];
-    const next = items.filter((_, i) => i !== index);
-    onChange(next);
-    if (url && /\/api\/public\/media\//.test(url) && !next.includes(url)) {
-      try {
-        await deleteMedia({ data: { url } });
-      } catch {
-        // ignore
-      }
-    }
+  // The file stays in the Media Library, because other pages may use the same photo.
+  function removeAt(index: number) {
+    onChange(items.filter((_, i) => i !== index));
   }
 
   function moveTo(from: number, to: number) {

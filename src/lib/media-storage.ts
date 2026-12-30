@@ -2,6 +2,10 @@
 // local disk. See migration 20260817030806_create_cms_media_bucket.sql for
 // the bucket + RLS policies (public read, admin-only write).
 import type { SupabaseClient } from "@supabase/supabase-js";
+
+type FileObject = NonNullable<
+  Awaited<ReturnType<ReturnType<SupabaseClient["storage"]["from"]>["list"]>>["data"]
+>[number];
 import { getMediaMimeType, resolveMediaObjectKey, toPublicMediaUrl } from "@/lib/local-media";
 
 export const CMS_MEDIA_BUCKET = "cms-media";
@@ -43,14 +47,20 @@ export async function uploadCmsMedia(
 }
 
 export async function listCmsMedia(supabase: SupabaseClient, limit = 500): Promise<MediaRecord[]> {
-  const { data, error } = await supabase.storage.from(CMS_MEDIA_BUCKET).list("", {
-    limit,
-    sortBy: { column: "created_at", order: "desc" },
-  });
-  if (error) throw new Error(error.message);
+  const entries: FileObject[] = [];
+  while (entries.length < limit) {
+    const { data, error } = await supabase.storage.from(CMS_MEDIA_BUCKET).list("", {
+      limit: Math.min(1000, limit - entries.length),
+      offset: entries.length,
+      sortBy: { column: "created_at", order: "desc" },
+    });
+    if (error) throw new Error(error.message);
+    if (!data?.length) break;
+    entries.push(...data);
+  }
 
   const items: MediaRecord[] = [];
-  for (const entry of data ?? []) {
+  for (const entry of entries) {
     // Directory placeholder entries have id === null in Supabase Storage.
     if (!entry.name || entry.id === null) continue;
     if (!IMAGE_EXTENSION_RE.test(entry.name)) continue;
@@ -81,15 +91,4 @@ export async function downloadCmsMedia(
   // Supabase already returns a Blob. Keep it intact so the API response does
   // not allocate Buffer -> Uint8Array -> Blob copies for normal image requests.
   return { body: data, contentType: getMediaMimeType(key) };
-}
-
-export async function deleteCmsMedia(
-  supabase: SupabaseClient,
-  mediaPath: string,
-): Promise<boolean> {
-  const key = resolveMediaObjectKey(mediaPath);
-  if (!key) return false;
-
-  const { error } = await supabase.storage.from(CMS_MEDIA_BUCKET).remove([key]);
-  return !error;
 }

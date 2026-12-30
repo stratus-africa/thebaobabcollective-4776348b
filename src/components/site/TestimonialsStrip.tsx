@@ -1,3 +1,4 @@
+import { plainText } from "@/lib/plain-text";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { Star, Quote, Sparkles } from "lucide-react";
@@ -88,7 +89,7 @@ export function TestimonialsStrip() {
                   ))}
                 </div>
                 <Quote className="w-8 h-8 text-gold/30 mb-3" />
-                <p className="font-serif text-lg text-foreground leading-relaxed italic mb-6">"{item.quote}"</p>
+                <p className="font-serif text-lg text-foreground leading-relaxed italic mb-6">"{plainText(item.quote)}"</p>
               </div>
 
               <div className="pt-4 border-t border-foreground/10">

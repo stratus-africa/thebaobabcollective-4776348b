@@ -2,7 +2,8 @@ import type { AdventuresSignature } from "@/lib/adventures.functions";
 import { formatDay } from "@/lib/enquiry-trends";
 import {
   calculateCompleteness,
-  destinationGaps,
+  destinationCompleteness,
+  missingLabels,
   type DestinationContent,
 } from "@/lib/content-completeness";
 
@@ -39,7 +40,7 @@ export function summarizeDestinations(rows: DestinationRow[]) {
     total: rows.length,
     published,
     unpublished: rows.length - published,
-    incomplete: rows.filter((r) => destinationGaps(r).length > 0).length,
+    incomplete: rows.filter((r) => destinationCompleteness(r).percent < 100).length,
   };
 }
 
@@ -186,32 +187,29 @@ export function buildAttention(input: {
     description: "Details still to be filled in",
     count: incomplete.length,
     severity: "review",
-    to: "/admin/adventures",
+    to: "/admin/adventures?only=missing",
     actionText: "Open",
     records: incomplete.map(({ a, check }) =>
       adventureLink(
         a,
-        `${check.percent}% complete. Missing: ${check.items
-          .filter((i) => !i.done)
-          .map((i) => i.label)
-          .join(", ")}`,
+        `${check.percent}% complete. Missing: ${missingLabels(check).join(", ")}`,
       ),
     ),
   });
   const gaps = input.destinations
-    .map((d) => ({ d, missing: destinationGaps(d) }))
-    .filter(({ missing }) => missing.length > 0);
+    .map((d) => ({ d, check: destinationCompleteness(d) }))
+    .filter(({ check }) => check.percent < 100);
   add({
     id: "destination-content",
     title: `${plural(gaps.length, "Destination")} with missing content`,
     description: "Details still to be filled in",
     count: gaps.length,
     severity: "review",
-    to: "/admin/content/destinations",
+    to: "/admin/content/destinations?only=missing",
     actionText: "Open",
-    records: gaps.map(({ d, missing }) => ({
+    records: gaps.map(({ d, check }) => ({
       label: d.name,
-      detail: `Missing: ${missing.join(", ")}`,
+      detail: `${check.percent}% complete. Missing: ${missingLabels(check).join(", ")}`,
       to: `/admin/destinations/${d.id}`,
     })),
   });
@@ -222,7 +220,7 @@ export function buildAttention(input: {
     description: "Saved as drafts",
     count: drafts.length,
     severity: "info",
-    to: "/admin/adventures",
+    to: "/admin/adventures?status=draft",
     actionText: "Open",
     records: drafts.map((a) => adventureLink(a, "Draft")),
   });
@@ -232,7 +230,7 @@ export function buildAttention(input: {
     description: "Drafts with no publishing date",
     count: input.draftArticles,
     severity: "info",
-    to: "/admin/journal",
+    to: "/admin/journal?status=draft",
     actionText: "Open",
     records: [],
   });

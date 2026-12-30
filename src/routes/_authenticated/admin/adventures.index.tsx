@@ -1,943 +1,196 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { toast } from "sonner";
-import { calculateCompleteness } from "@/lib/content-completeness";
 import {
   ArrowDown,
   ArrowUp,
   ChevronDown,
   ChevronUp,
+  Compass,
   Copy,
-  Edit,
-  Filter,
   FolderOpen,
-  GripVertical,
   Image as ImageIcon,
   Loader2,
-  Map as MapIcon,
-  MapPin,
   Megaphone,
-  MoreVertical,
   Plus,
-  RotateCcw,
   Save,
-  Search,
-  Sparkles,
   Star,
-  Trash2,
   Upload,
   X,
-  AlertTriangle,
-  CheckCircle2,
-  SlidersHorizontal,
-  Compass,
-  Calendar,
-  Layers,
 } from "lucide-react";
-import {
-  getAdventuresPage,
-  saveAdventuresPage,
-  type AdventuresPage,
-  type AdventuresSignature,
-  adventuresDefaults,
-  buildAdventureSlug,
-} from "@/lib/adventures.functions";
-import { adminUploadImage } from "@/lib/admin.functions";
+import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { MediaLibraryPicker } from "@/components/admin/MediaLibraryPicker";
+import { ContentManager } from "@/components/admin/content/ContentManager";
+import { UnsavedGuard } from "@/components/admin/content/UnsavedGuard";
+import { useRefreshContent } from "@/components/admin/content/use-refresh-content";
+import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Badge } from "@/components/ui/badge";
-import { MediaLibraryPicker } from "@/components/admin/MediaLibraryPicker";
+import { Textarea } from "@/components/ui/textarea";
+import { adminUploadImage } from "@/lib/admin.functions";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  adventuresDefaults,
+  saveAdventuresPage,
+  type AdventuresPage,
+} from "@/lib/adventures.functions";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-
-// ─── Route ────────────────────────────────────────────────────────────────────
+  adminArrangeAdventures,
+  adminGetAdventures,
+  type ArrangeAdventure,
+} from "@/lib/content-admin.functions";
+import { parseContentSearch } from "@/lib/content-items";
 
 export const Route = createFileRoute("/_authenticated/admin/adventures/")({
-  component: AdminAdventuresDashboard,
+  validateSearch: parseContentSearch,
+  head: () => ({ meta: [{ title: "Adventures | The Baobab Collective Admin" }] }),
+  component: AdminAdventures,
 });
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+function AdminAdventures() {
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+  const setSearch = Route.useNavigate();
+  const arrange = useServerFn(adminArrangeAdventures);
+  const refresh = useRefreshContent();
+  const change = useMutation({
+    mutationFn: (edit: ArrangeAdventure) => arrange({ data: edit }),
+    onSuccess: async (_result, edit) => {
+      await refresh();
+      toast.success(
+        edit.type === "duplicate"
+          ? "Copy saved as a draft"
+          : edit.type === "move"
+            ? "Display order updated"
+            : edit.featured
+              ? "Marked as featured"
+              : "No longer featured",
+      );
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "The change could not be saved."),
+  });
+  const openEditor = (slug: string) =>
+    void navigate({ to: "/admin/adventures/$slug", params: { slug } });
 
-function humanSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ["KB", "MB", "GB"];
-  let value = bytes / 1024;
-  let unitIndex = 0;
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex += 1;
-  }
-  return `${value.toFixed(value >= 10 || unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
+  return (
+    <div className="pb-8">
+      <AdminPageHeader
+        icon={Compass}
+        title="Adventures"
+        description="The journeys shown on your website, in this order."
+      >
+        <Button onClick={() => openEditor("new")}>
+          <Plus /> Add Adventure
+        </Button>
+      </AdminPageHeader>
+      <ContentManager
+        kind="adventures"
+        singular="adventure"
+        plural="adventures"
+        groupLabel="Region"
+        search={search}
+        onSearch={(next) => void setSearch({ search: next, replace: true, resetScroll: false })}
+        onEdit={(item) => openEditor(item.id)}
+        onMove={(item, to) => change.mutate({ type: "move", slug: item.id, to })}
+        rowActions={(item, position, total) => (
+          <>
+            <DropdownMenuItem
+              onClick={() =>
+                change.mutate({ type: "featured", slug: item.id, featured: !item.featured })
+              }
+            >
+              <Star />
+              {item.featured ? "Stop featuring" : "Feature"}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => change.mutate({ type: "duplicate", slug: item.id })}>
+              <Copy />
+              Duplicate
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={position === 0}
+              onClick={() => change.mutate({ type: "move", slug: item.id, to: position - 1 })}
+            >
+              <ArrowUp />
+              Move up
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={position >= total - 1}
+              onClick={() => change.mutate({ type: "move", slug: item.id, to: position + 1 })}
+            >
+              <ArrowDown />
+              Move down
+            </DropdownMenuItem>
+          </>
+        )}
+      />
+      <PageSettings />
+    </div>
+  );
 }
 
-// ─── Main Component ───────────────────────────────────────────────────────────
+type PageDraft = Pick<AdventuresPage, "hero" | "cta">;
 
-function AdminAdventuresDashboard() {
-  const navigate = useNavigate();
-  const fetchFn = useServerFn(getAdventuresPage);
+/** Hero and closing section of the public Adventures page. */
+function PageSettings() {
+  const load = useServerFn(adminGetAdventures);
   const saveFn = useServerFn(saveAdventuresPage);
-
-  const { data, isLoading, refetch } = useQuery({
-    queryKey: ["admin-adventures-page"],
-    queryFn: () => fetchFn(),
+  const refresh = useRefreshContent();
+  const { data, isError, refetch } = useQuery({
+    queryKey: ["admin", "content", "adventures-page"],
+    queryFn: async (): Promise<PageDraft> => {
+      const { hero, cta } = await load();
+      return {
+        hero: { ...adventuresDefaults.hero, ...hero },
+        cta: { ...adventuresDefaults.cta, ...cta },
+      };
+    },
   });
-
-  const [draft, setDraft] = useState<AdventuresPage>(adventuresDefaults);
+  const [draft, setDraft] = useState<PageDraft | null>(null);
   const [saving, setSaving] = useState(false);
-
-  // Search, filter, and sort state
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft" | "archived">("all");
-  const [featuredFilter, setFeaturedFilter] = useState<"all" | "featured" | "unfeatured">("all");
-  const [difficultyFilter, setDifficultyFilter] = useState<string>("all");
-  const [regionFilter, setRegionFilter] = useState<string>("all");
-  const [terrainFilter, setTerrainFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<
-    "order" | "name-asc" | "name-desc" | "recent" | "duration-asc" | "duration-desc" | "difficulty"
-  >("order");
-
-  // Drag & drop state
-  const [dragIdx, setDragIdx] = useState<number | null>(null);
-
-  // Delete modal state
-  const [deleteTarget, setDeleteTarget] = useState<AdventuresSignature | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
-  // Collapsible Page Settings sections
-  const [heroOpen, setHeroOpen] = useState(true);
+  const [heroOpen, setHeroOpen] = useState(false);
   const [ctaOpen, setCtaOpen] = useState(false);
 
-  const openEditor = (slug: string) => {
-    window.location.assign(`/admin/adventures/${encodeURIComponent(slug)}`);
-  };
-
   useEffect(() => {
-    if (data) setDraft(data);
+    // A background refresh never replaces unsaved typing.
+    if (data) setDraft((current) => current ?? data);
   }, [data]);
 
-  // Determine if draft has unsaved changes compared to server data
-  const hasUnsavedChanges = useMemo(() => {
-    if (!data) return false;
-    return JSON.stringify(draft) !== JSON.stringify(data);
-  }, [draft, data]);
-
-  // Real data summary statistics
-  const totalCount = draft.signatures.length;
-  const publishedCount = draft.signatures.filter((s) => (s.status ?? "published") === "published").length;
-  const draftCount = draft.signatures.filter((s) => s.status === "draft").length;
-  const archivedCount = draft.signatures.filter((s) => s.status === "archived").length;
-  const featuredCount = draft.signatures.filter((s) => Boolean(s.featured)).length;
-
-  // Dynamic filter options extracted from existing data
-  const availableRegions = useMemo(() => {
-    const set = new Set<string>();
-    draft.signatures.forEach((s) => {
-      if (s.region?.trim()) set.add(s.region.trim());
-      (s.destinations || []).forEach((d) => {
-        if (d?.trim()) set.add(d.trim());
-      });
-    });
-    return Array.from(set).sort();
-  }, [draft.signatures]);
-
-  const availableTerrains = useMemo(() => {
-    const set = new Set<string>();
-    draft.signatures.forEach((s) => {
-      if (s.terrain?.trim()) set.add(s.terrain.trim());
-    });
-    return Array.from(set).sort();
-  }, [draft.signatures]);
-
-  // Filtered and sorted adventures list
-  const filteredAndSortedSignatures = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase();
-
-    const filtered = draft.signatures
-      .map((sig, originalIndex) => ({ sig, originalIndex }))
-      .filter(({ sig }) => {
-        // Status filter
-        const sigStatus = sig.status ?? "published";
-        if (statusFilter !== "all" && sigStatus !== statusFilter) return false;
-
-        // Featured filter
-        if (featuredFilter === "featured" && !sig.featured) return false;
-        if (featuredFilter === "unfeatured" && sig.featured) return false;
-
-        // Difficulty filter
-        if (difficultyFilter !== "all" && (sig.difficulty || "").toLowerCase() !== difficultyFilter.toLowerCase()) {
-          return false;
-        }
-
-        // Region filter
-        if (regionFilter !== "all") {
-          const matchRegion = (sig.region || "").toLowerCase().includes(regionFilter.toLowerCase());
-          const matchDest = (sig.destinations || []).some((d) => d.toLowerCase().includes(regionFilter.toLowerCase()));
-          if (!matchRegion && !matchDest) return false;
-        }
-
-        // Terrain filter
-        if (terrainFilter !== "all" && (sig.terrain || "").toLowerCase() !== terrainFilter.toLowerCase()) {
-          return false;
-        }
-
-        // Search term
-        if (q) {
-          const haystack = [
-            sig.name,
-            sig.region,
-            sig.terrain,
-            sig.description,
-            sig.shortDescription,
-            ...(sig.destinations || []),
-            ...(sig.highlights || []),
-            ...(sig.experienceTypes || []),
-            ...(sig.travelStyles || []),
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-
-          if (!haystack.includes(q)) return false;
-        }
-
-        return true;
-      });
-
-    // Sorting
-    filtered.sort((a, b) => {
-      if (sortBy === "name-asc") return a.sig.name.localeCompare(b.sig.name);
-      if (sortBy === "name-desc") return b.sig.name.localeCompare(a.sig.name);
-      if (sortBy === "recent") {
-        const dateA = a.sig.updatedAt ? new Date(a.sig.updatedAt).getTime() : 0;
-        const dateB = b.sig.updatedAt ? new Date(b.sig.updatedAt).getTime() : 0;
-        return dateB - dateA;
-      }
-      if (sortBy === "duration-asc") {
-        const nA = parseInt(a.sig.nights || "0", 10);
-        const nB = parseInt(b.sig.nights || "0", 10);
-        return nA - nB;
-      }
-      if (sortBy === "duration-desc") {
-        const nA = parseInt(a.sig.nights || "0", 10);
-        const nB = parseInt(b.sig.nights || "0", 10);
-        return nB - nA;
-      }
-      if (sortBy === "difficulty") {
-        return (a.sig.difficulty || "").localeCompare(b.sig.difficulty || "");
-      }
-      // Default: original display order
-      return a.originalIndex - b.originalIndex;
-    });
-
-    return filtered;
-  }, [
-    draft.signatures,
-    searchTerm,
-    statusFilter,
-    featuredFilter,
-    difficultyFilter,
-    regionFilter,
-    terrainFilter,
-    sortBy,
-  ]);
-
-  const hasActiveFilters = Boolean(
-    searchTerm ||
-    statusFilter !== "all" ||
-    featuredFilter !== "all" ||
-    difficultyFilter !== "all" ||
-    regionFilter !== "all" ||
-    terrainFilter !== "all",
-  );
-
-  const clearAllFilters = () => {
-    setSearchTerm("");
-    setStatusFilter("all");
-    setFeaturedFilter("all");
-    setDifficultyFilter("all");
-    setRegionFilter("all");
-    setTerrainFilter("all");
-    setSortBy("order");
-  };
-
-  // ── Actions & Persistence ───────────────────────────────────────────────────
-
-  async function saveAll() {
-    setSaving(true);
-    try {
-      await saveFn({
-        data: {
-          hero: draft.hero,
-          cta: draft.cta,
-          signatures: draft.signatures,
-        },
-      });
-      toast.success("All changes saved successfully");
-      await refetch();
-    } catch (e: any) {
-      toast.error(e?.message ?? "Could not save adventures");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function persistSignatures(signatures: AdventuresSignature[], successMsg: string) {
-    setSaving(true);
-    try {
-      await saveFn({
-        data: {
-          hero: draft.hero,
-          cta: draft.cta,
-          signatures,
-        },
-      });
-      setDraft((prev) => ({ ...prev, signatures }));
-      await refetch();
-      toast.success(successMsg);
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to save changes");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  // 1-Click Toggle Featured
-  const handleToggleFeatured = async (targetSlug: string) => {
-    const updated = draft.signatures.map((sig) => {
-      if (sig.slug === targetSlug) {
-        const nextState = !sig.featured;
-        return { ...sig, featured: nextState, updatedAt: new Date().toISOString() };
-      }
-      return sig;
-    });
-    const target = draft.signatures.find((s) => s.slug === targetSlug);
-    const actionLabel = target?.featured ? "Removed from featured" : "Marked as featured";
-    await persistSignatures(updated, `"${target?.name || "Adventure"}" ${actionLabel.toLowerCase()}.`);
-  };
-
-  // 1-Click Change Status
-  const handleChangeStatus = async (targetSlug: string, nextStatus: "published" | "draft" | "archived") => {
-    const updated = draft.signatures.map((sig) => {
-      if (sig.slug === targetSlug) {
-        return { ...sig, status: nextStatus, updatedAt: new Date().toISOString() };
-      }
-      return sig;
-    });
-    const target = draft.signatures.find((s) => s.slug === targetSlug);
-    await persistSignatures(updated, `Status for "${target?.name || "Adventure"}" changed to ${nextStatus}.`);
-  };
-
-  // Duplicate Adventure
-  const handleDuplicate = async (targetSlug: string) => {
-    const original = draft.signatures.find((s) => s.slug === targetSlug);
-    if (!original) return;
-
-    const existingSlugs = new Set(draft.signatures.map((s) => s.slug));
-    const newName = `${original.name} (Copy)`;
-    const newSlug = buildAdventureSlug(newName, existingSlugs);
-
-    const duplicate: AdventuresSignature = {
-      ...original,
-      name: newName,
-      slug: newSlug,
-      status: "draft",
-      featured: false,
-      updatedAt: new Date().toISOString(),
-      highlights: Array.isArray(original.highlights) ? [...original.highlights] : [],
-      included: Array.isArray(original.included) ? [...original.included] : [],
-      notIncluded: Array.isArray(original.notIncluded) ? [...original.notIncluded] : [],
-      experienceTypes: Array.isArray(original.experienceTypes) ? [...original.experienceTypes] : [],
-      travelStyles: Array.isArray(original.travelStyles) ? [...original.travelStyles] : [],
-      bestFor: Array.isArray(original.bestFor) ? [...original.bestFor] : [],
-      bestMonths: Array.isArray(original.bestMonths) ? [...original.bestMonths] : [],
-      destinations: Array.isArray(original.destinations) ? [...original.destinations] : [],
-      lodges: Array.isArray(original.lodges) ? [...original.lodges] : [],
-      itinerary: Array.isArray(original.itinerary) ? original.itinerary.map((it) => ({ ...it })) : [],
-      relatedAdventures: Array.isArray(original.relatedAdventures) ? [...original.relatedAdventures] : [],
-      relatedDestinations: Array.isArray(original.relatedDestinations) ? [...original.relatedDestinations] : [],
-    };
-
-    const updated = [...draft.signatures, duplicate];
-    await persistSignatures(updated, `Duplicated "${original.name}". Saved as draft.`);
-  };
-
-  // Reorder Adventures
-  const moveTo = async (fromIdx: number, toIdx: number) => {
-    if (fromIdx === toIdx || toIdx < 0 || toIdx >= draft.signatures.length) return;
-    const copy = [...draft.signatures];
-    const [moved] = copy.splice(fromIdx, 1);
-    copy.splice(toIdx, 0, moved);
-    await persistSignatures(copy, "Display order updated.");
-  };
-
-  // Delete Adventure
-  const handleDeleteConfirm = async () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      const remaining = draft.signatures.filter((s) => s.slug !== deleteTarget.slug);
-      await persistSignatures(remaining, `"${deleteTarget.name}" permanently deleted.`);
-      setDeleteTarget(null);
-    } catch (e: any) {
-      toast.error(e?.message ?? "Could not delete adventure");
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  if (isLoading) {
+  if (isError) {
     return (
-      <div className="flex items-center justify-center gap-3 py-24 text-foreground/60">
-        <Loader2 className="w-5 h-5 animate-spin text-primary" />
-        <span className="text-sm font-medium">Loading adventures dashboard…</span>
+      <div
+        role="alert"
+        className="mt-8 flex items-center justify-between gap-3 rounded-lg border p-5 text-sm"
+      >
+        <span>Page settings could not be loaded.</span>
+        <Button variant="outline" size="sm" onClick={() => void refetch()}>
+          Retry
+        </Button>
       </div>
     );
   }
+  if (!draft || !data) return null;
+  const hasUnsavedChanges = JSON.stringify(draft) !== JSON.stringify(data);
+
+  async function saveAll() {
+    if (!draft) return;
+    setSaving(true);
+    try {
+      await saveFn({ data: draft });
+      await refresh();
+      toast.success("Page settings saved");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Page settings could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
-    <div className="space-y-8 pb-16">
-      {/* ── 1. REDESIGNED PAGE HEADER ────────────────────────────────────────── */}
-      <div>
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          {/* Title & Summary statistics */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
-                <Compass className="size-5" strokeWidth={1.7} />
-              </span>
-              <h1 className="text-xl font-semibold text-foreground">Manage Adventures</h1>
-            </div>
-
-            {/* Summary statistics row */}
-            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-muted border border-border px-3.5 py-1 font-medium text-foreground">
-                <Compass className="w-3.5 h-3.5 text-primary" />
-                <span>
-                  {totalCount} {totalCount === 1 ? "Adventure" : "Adventures"}
-                </span>
-              </div>
-
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-3.5 py-1 font-medium text-primary">
-                <span className="h-2 w-2 rounded-full bg-primary" />
-                <span>{publishedCount} Published</span>
-              </div>
-
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-warning/10 border border-warning/25 px-3.5 py-1 font-medium text-warning">
-                <span className="h-2 w-2 rounded-full bg-warning" />
-                <span>{draftCount} Drafts</span>
-              </div>
-
-              {archivedCount > 0 && (
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-muted border border-border px-3.5 py-1 font-medium text-foreground/60">
-                  <span className="h-2 w-2 rounded-full bg-foreground/40" />
-                  <span>{archivedCount} Archived</span>
-                </div>
-              )}
-
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/30 px-3.5 py-1 font-medium text-primary">
-                <Star className="w-3.5 h-3.5 fill-primary text-primary" />
-                <span>{featuredCount} Featured</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Header Action Buttons */}
-          <div className="flex flex-wrap items-center gap-3 self-start lg:self-center">
-            {/* Unsaved changes indicator & save button */}
-            {hasUnsavedChanges ? (
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs text-warning font-semibold animate-pulse">
-                  <span className="h-2 w-2 rounded-full bg-warning" />
-                  Unsaved changes
-                </span>
-                <Button
-                  onClick={saveAll}
-                  disabled={saving}
-                >
-                  {saving ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
-                  Save changes
-                </Button>
-              </div>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-xs text-primary font-medium mr-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> All changes saved
-              </span>
-            )}
-            <Button
-              type="button"
-              onClick={() => navigate({ to: "/admin/adventures/$slug", params: { slug: "new" } })}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
-            >
-              <Plus className="w-4 h-4 mr-1.5" />
-              Add Adventure
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* ── 2. SEARCH, FILTER AND SORT TOOLBAR ─────────────────────────────────── */}
-      <div className="rounded-lg border border-border bg-background p-5 space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12 items-center">
-          {/* Search bar */}
-          <div className="relative sm:col-span-2 lg:col-span-4">
-            <Search className="w-4 h-4 text-foreground/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <Input
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search adventures by name, region, tags…"
-              className="pl-9 pr-8 text-xs h-10 bg-muted/40 border-border"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => setSearchTerm("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground/45 hover:text-foreground p-1"
-                aria-label="Clear search"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Status filter */}
-          <div className="lg:col-span-2">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="w-full h-10 rounded-md border border-border bg-muted/40 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            >
-              <option value="all">All Statuses</option>
-              <option value="published">Published ({publishedCount})</option>
-              <option value="draft">Drafts ({draftCount})</option>
-              <option value="archived">Archived ({archivedCount})</option>
-            </select>
-          </div>
-
-          {/* Featured filter */}
-          <div className="lg:col-span-2">
-            <select
-              value={featuredFilter}
-              onChange={(e) => setFeaturedFilter(e.target.value as any)}
-              className="w-full h-10 rounded-md border border-border bg-muted/40 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            >
-              <option value="all">All Featured States</option>
-              <option value="featured">★ Featured Only ({featuredCount})</option>
-              <option value="unfeatured">Not Featured ({totalCount - featuredCount})</option>
-            </select>
-          </div>
-
-          {/* Difficulty filter */}
-          <div className="lg:col-span-2">
-            <select
-              value={difficultyFilter}
-              onChange={(e) => setDifficultyFilter(e.target.value)}
-              className="w-full h-10 rounded-md border border-border bg-muted/40 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-            >
-              <option value="all">All Difficulties</option>
-              <option value="Easy">Easy / Relaxed</option>
-              <option value="Moderate">Moderate / Balanced</option>
-              <option value="Active">Active</option>
-              <option value="Challenging">Challenging</option>
-            </select>
-          </div>
-
-          {/* Sort selection */}
-          <div className="lg:col-span-2">
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="w-full h-10 rounded-md border border-border bg-muted/40 px-3 text-xs text-foreground font-medium focus:outline-none focus:ring-1 focus:ring-primary"
-            >
-              <option value="order">Display Order (Drag)</option>
-              <option value="name-asc">Name (A → Z)</option>
-              <option value="name-desc">Name (Z → A)</option>
-              <option value="recent">Recently Updated</option>
-              <option value="duration-asc">Duration (Shortest)</option>
-              <option value="duration-desc">Duration (Longest)</option>
-              <option value="difficulty">Difficulty</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Secondary Filters row (Region & Terrain) + Results summary */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border/60 text-xs">
-          <div className="flex flex-wrap items-center gap-3">
-            {availableRegions.length > 0 && (
-              <div className="flex items-center gap-1.5">
-                <span className="text-foreground/55 font-medium">Region:</span>
-                <select
-                  value={regionFilter}
-                  onChange={(e) => setRegionFilter(e.target.value)}
-                  className="h-8 rounded border border-border bg-background px-2 text-xs text-foreground"
-                >
-                  <option value="all">All Regions</option>
-                  {availableRegions.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {availableTerrains.length > 0 && (
-              <div className="flex items-center gap-1.5">
-                <span className="text-foreground/55 font-medium">Terrain:</span>
-                <select
-                  value={terrainFilter}
-                  onChange={(e) => setTerrainFilter(e.target.value)}
-                  className="h-8 rounded border border-border bg-background px-2 text-xs text-foreground"
-                >
-                  <option value="all">All Terrains</option>
-                  {availableTerrains.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={clearAllFilters}
-                className="inline-flex items-center gap-1 text-xs text-destructive hover:underline font-medium"
-              >
-                <RotateCcw className="w-3 h-3" />
-                Reset filters
-              </button>
-            )}
-          </div>
-
-          <div className="text-foreground/60 font-medium">
-            Showing {filteredAndSortedSignatures.length} of {totalCount} adventures
-            {sortBy === "order" && !hasActiveFilters && (
-              <span className="ml-2 text-primary font-sans font-normal">(Drag cards or use arrows to reorder)</span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* ── 3. ADVENTURE CARDS GRID / LIST ─────────────────────────────────────── */}
-      {filteredAndSortedSignatures.length === 0 ? (
-        // ── 12. EMPTY STATE
-        <div className="rounded-lg border border-dashed border-border bg-background p-12 md:p-16 text-center space-y-4 max-w-xl mx-auto shadow-sm">
-          <div className="h-14 w-14 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
-            <Compass className="w-7 h-7" />
-          </div>
-          {totalCount === 0 ? (
-            <>
-              <h2 className="font-semibold text-lg text-foreground">Your adventure collection is empty</h2>
-              <p className="text-sm text-foreground/65 max-w-md mx-auto leading-relaxed">
-                Create your first signature adventure and start building your collection.
-              </p>
-              <div className="pt-2">
-                <Button
-                  type="button"
-                  onClick={() => navigate({ to: "/admin/adventures/$slug", params: { slug: "new" } })}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
-                >
-                  <Plus className="w-4 h-4 mr-1.5" /> Create your first adventure
-                </Button>
-              </div>
-            </>
-          ) : (
-            <>
-              <h2 className="font-semibold text-lg text-foreground">No matching adventures found</h2>
-              <p className="text-sm text-foreground/65 max-w-md mx-auto leading-relaxed">
-                We couldn't find any adventures matching your current search terms or filter criteria.
-              </p>
-              <div className="pt-2">
-                <Button variant="outline" onClick={clearAllFilters}>
-                  <RotateCcw className="w-4 h-4 mr-1.5" /> Clear Filters
-                </Button>
-              </div>
-            </>
-          )}
-        </div>
-      ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredAndSortedSignatures.map(({ sig: item, originalIndex: idx }) => {
-            const completeness = calculateCompleteness(item);
-            const isDraggable = sortBy === "order" && !hasActiveFilters;
-            const isFirst = idx === 0;
-            const isLast = idx === draft.signatures.length - 1;
-            const status = item.status ?? "published";
-            const missingImage = !item.image?.trim();
-            const missingAlt = Boolean(item.image?.trim() && !item.imageAlt?.trim());
-
-            return (
-              <article
-                key={`${item.slug}-${idx}`}
-                draggable={isDraggable}
-                onDragStart={() => isDraggable && setDragIdx(idx)}
-                onDragOver={(e) => {
-                  if (isDraggable) e.preventDefault();
-                }}
-                onDrop={() => {
-                  if (isDraggable && dragIdx !== null) {
-                    moveTo(dragIdx, idx);
-                    setDragIdx(null);
-                  }
-                }}
-                className={`group relative rounded-lg border bg-background overflow-hidden flex flex-col transition-all duration-200 hover:shadow-md ${
-                  dragIdx === idx ? "opacity-40 border-primary border-dashed" : "border-border"
-                }`}
-              >
-                {/* ── Card Image & Header Badges ── */}
-                <div className="relative aspect-[16/10] bg-muted overflow-hidden">
-                  {item.image ? (
-                    <img
-                      src={item.image}
-                      alt={item.imageAlt || item.name}
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      style={{ objectPosition: `${item.focalX ?? 50}% ${item.focalY ?? 50}%` }}
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-foreground/35 bg-muted/70">
-                      <ImageIcon className="w-12 h-12 mb-2 stroke-1" />
-                      <span className="text-xs font-medium capitalize">No image set</span>
-                    </div>
-                  )}
-
-                  {/* Gradient shadow overlay for legibility */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/40 pointer-events-none" />
-
-                  {/* Top-Left: Display order index & Drag Handle */}
-                  <div className="absolute top-3.5 left-3.5 flex items-center gap-1.5 z-10">
-                    <span className="bg-black/70 backdrop-blur text-white px-2.5 py-1 rounded-md text-xs font-mono font-medium shadow-sm">
-                      #{idx + 1}
-                    </span>
-                    {isDraggable && (
-                      <span
-                        className="cursor-grab active:cursor-grabbing bg-black/70 backdrop-blur text-white p-1.5 rounded-md hover:bg-black/90 transition-colors shadow-sm"
-                        title="Drag card to reorder display position"
-                      >
-                        <GripVertical className="w-3.5 h-3.5" />
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Top-Right: Status badge, Featured star, and Quick Menu */}
-                  <div className="absolute top-3.5 right-3.5 flex items-center gap-2 z-10">
-                    {/* Featured star toggle */}
-                    <button
-                      type="button"
-                      onClick={() => handleToggleFeatured(item.slug)}
-                      title={
-                        item.featured ? "Featured Adventure (Click to unfeature)" : "Click to feature this adventure"
-                      }
-                      className={`p-1.5 rounded-md backdrop-blur transition-all shadow-sm ${
-                        item.featured
-                          ? "bg-primary text-primary-foreground hover:bg-primary/90 ring-1 ring-primary"
-                          : "bg-black/60 text-white/70 hover:text-white hover:bg-black/80"
-                      }`}
-                    >
-                      <Star className={`w-3.5 h-3.5 ${item.featured ? "fill-current" : ""}`} />
-                    </button>
-
-                    {/* Status badge */}
-                    <span
-                      className={`px-2.5 py-1 rounded-md text-xs capitalize font-semibold backdrop-blur shadow-sm ${
-                        status === "published"
-                          ? "bg-primary text-primary-foreground"
-                          : status === "draft"
-                            ? "bg-warning text-warning-foreground"
-                            : "bg-foreground/50 text-background"
-                      }`}
-                    >
-                      {status}
-                    </span>
-
-                    {/* Three-Dot Actions Dropdown */}
-                    <AdventureCardDropdown
-                      adventure={item}
-                      onEdit={() => navigate({ to: "/admin/adventures/$slug", params: { slug: item.slug } })}
-                      onDuplicate={() => handleDuplicate(item.slug)}
-                      onToggleFeatured={() => handleToggleFeatured(item.slug)}
-                      onChangeStatus={(s) => handleChangeStatus(item.slug, s)}
-                      onMoveUp={() => moveTo(idx, idx - 1)}
-                      onMoveDown={() => moveTo(idx, idx + 1)}
-                      canMoveUp={!isFirst}
-                      canMoveDown={!isLast}
-                      onDelete={() => setDeleteTarget(item)}
-                    />
-                  </div>
-
-                  {/* Bottom Image Warnings */}
-                  <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-1.5 z-10">
-                    {missingImage && (
-                      <span className="inline-flex items-center gap-1 bg-destructive/90 text-destructive-foreground backdrop-blur px-2.5 py-0.5 rounded text-xs font-medium border border-destructive/30">
-                        <AlertTriangle className="w-3 h-3 text-destructive-foreground" /> Missing image
-                      </span>
-                    )}
-                    {missingAlt && (
-                      <span className="inline-flex items-center gap-1 bg-warning/90 text-warning-foreground backdrop-blur px-2.5 py-0.5 rounded text-xs font-medium border border-warning/30">
-                        <AlertTriangle className="w-3 h-3 text-warning-foreground" /> Alt text missing
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* ── Card Body & Metadata ── */}
-                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                  <div>
-                    {/* Title */}
-                    <h3 className="font-semibold text-xl md:text-2xl text-foreground leading-snug group-hover:text-primary transition-colors">
-                      <Link to="/admin/adventures/$slug" params={{ slug: item.slug }}>
-                        {item.name || "Untitled Adventure"}
-                      </Link>
-                    </h3>
-
-                    {/* Metadata line: Region · Nights · Difficulty · Terrain */}
-                    <p className="text-xs text-foreground/65 mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <span className="font-medium text-foreground/80">{item.region || "Kenya"}</span>
-                      {item.nights && (
-                        <>
-                          <span>·</span>
-                          <span>{item.nights}</span>
-                        </>
-                      )}
-                      {item.difficulty && (
-                        <>
-                          <span>·</span>
-                          <span className="text-primary font-medium">{item.difficulty}</span>
-                        </>
-                      )}
-                      {item.terrain && (
-                        <>
-                          <span>·</span>
-                          <span className="truncate max-w-[150px]">{item.terrain}</span>
-                        </>
-                      )}
-                    </p>
-
-                    {/* Emotional tagline or short description */}
-                    {(item.shortDescription || item.description) && (
-                      <p className="text-xs text-foreground/75 mt-2.5 line-clamp-2 leading-relaxed font-sans">
-                        {item.shortDescription || item.description}
-                      </p>
-                    )}
-
-                    {/* Badges / Experience & Travel Styles */}
-                    {((item.experienceTypes && item.experienceTypes.length > 0) ||
-                      (item.travelStyles && item.travelStyles.length > 0)) && (
-                      <div className="flex flex-wrap gap-1 mt-3">
-                        {[...(item.experienceTypes || []), ...(item.travelStyles || [])].slice(0, 3).map((tag) => (
-                          <span
-                            key={tag}
-                            className="text-xs capitalize text-foreground/65 bg-muted px-2 py-0.5 rounded border border-border/60"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* ── Content Completeness Bar ── */}
-                  <div className="pt-3 border-t border-border/60 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-foreground/60 capitalize font-medium">
-                        Content completeness
-                      </span>
-                      <span
-                        className={`font-semibold font-mono ${
-                          completeness.percent >= 90
-                            ? "text-primary"
-                            : completeness.percent >= 60
-                              ? "text-primary"
-                              : "text-warning"
-                        }`}
-                      >
-                        {completeness.percent}%
-                      </span>
-                    </div>
-
-                    <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          completeness.percent >= 90
-                            ? "bg-primary"
-                            : completeness.percent >= 60
-                              ? "bg-primary"
-                              : "bg-warning"
-                        }`}
-                        style={{ width: `${completeness.percent}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* ── Card Footer Actions ── */}
-                  <div className="pt-3 border-t border-border flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 px-3 text-xs border-border hover:bg-muted"
-                        type="button"
-                        onClick={() => navigate({ to: "/admin/adventures/$slug", params: { slug: item.slug } })}
-                      >
-                        <Edit className="w-3.5 h-3.5 mr-1 text-primary" /> Edit
-                      </Button>
-                    </div>
-
-                    {/* Up / Down reordering controls for accessibility */}
-                    <div className="flex items-center gap-0.5">
-                      <button
-                        type="button"
-                        onClick={() => moveTo(idx, idx - 1)}
-                        disabled={isFirst}
-                        className="text-foreground/45 hover:text-foreground p-1.5 rounded hover:bg-muted disabled:opacity-20 disabled:hover:bg-transparent"
-                        aria-label="Move up"
-                        title="Move up"
-                      >
-                        <ArrowUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveTo(idx, idx + 1)}
-                        disabled={isLast}
-                        className="text-foreground/45 hover:text-foreground p-1.5 rounded hover:bg-muted disabled:opacity-20 disabled:hover:bg-transparent"
-                        aria-label="Move down"
-                        title="Move down"
-                      >
-                        <ArrowDown className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-
+    <>
+      <UnsavedGuard isDirty={() => hasUnsavedChanges} />
       {/* ── 10. PAGE SETTINGS (Collapsible below adventure management) ───────── */}
       <section className="mt-12 rounded-lg border border-border bg-background overflow-hidden">
         <header className="px-6 py-5 border-b border-border bg-muted/50 flex flex-wrap items-center justify-between gap-4">
@@ -945,9 +198,12 @@ function AdminAdventuresDashboard() {
             <div className="flex items-center gap-2">
               <span className="text-xs capitalize font-semibold text-primary">Configuration</span>
             </div>
-            <h2 className="font-semibold text-lg text-foreground leading-tight mt-0.5">Page Settings</h2>
+            <h2 className="font-semibold text-lg text-foreground leading-tight mt-0.5">
+              Page Settings
+            </h2>
             <p className="text-xs text-foreground/60 mt-0.5">
-              Customize the hero media, header text, and closing call-to-action for the public /adventures page.
+              Customize the hero media, header text, and closing call-to-action for the public
+              /adventures page.
             </p>
           </div>
 
@@ -971,7 +227,11 @@ function AdminAdventuresDashboard() {
                 disabled={saving}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm text-xs"
               >
-                {saving ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Save className="w-3.5 h-3.5 mr-1" />}
+                {saving ? (
+                  <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5 mr-1" />
+                )}
                 Save Page Settings
               </Button>
             )}
@@ -991,9 +251,12 @@ function AdminAdventuresDashboard() {
                   <ImageIcon className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-lg text-foreground leading-none">Hero Section & Copy</h3>
+                  <h3 className="font-semibold text-lg text-foreground leading-none">
+                    Hero Section & Copy
+                  </h3>
                   <p className="text-xs text-foreground/55 mt-1">
-                    Background banner, focal point, and main headline shown at the top of /adventures.
+                    Background banner, focal point, and main headline shown at the top of
+                    /adventures.
                   </p>
                 </div>
               </div>
@@ -1011,7 +274,9 @@ function AdminAdventuresDashboard() {
                     </Label>
                     <ManagedImageUpload
                       value={draft.hero.image}
-                      onChange={(url) => setDraft({ ...draft, hero: { ...draft.hero, image: url } })}
+                      onChange={(url) =>
+                        setDraft({ ...draft, hero: { ...draft.hero, image: url } })
+                      }
                       recommendedRatio="16:9 or wider"
                       altText={draft.hero.imageAlt}
                       focalX={draft.hero.focalX ?? 50}
@@ -1030,7 +295,9 @@ function AdminAdventuresDashboard() {
                       <Input
                         value={draft.hero.imageAlt ?? ""}
                         placeholder="Describe the hero image for screen readers…"
-                        onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, imageAlt: e.target.value } })}
+                        onChange={(e) =>
+                          setDraft({ ...draft, hero: { ...draft.hero, imageAlt: e.target.value } })
+                        }
                       />
                     </div>
 
@@ -1040,7 +307,9 @@ function AdminAdventuresDashboard() {
                       </Label>
                       <Input
                         value={draft.hero.eyebrow}
-                        onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, eyebrow: e.target.value } })}
+                        onChange={(e) =>
+                          setDraft({ ...draft, hero: { ...draft.hero, eyebrow: e.target.value } })
+                        }
                         placeholder="e.g. Adventures"
                       />
                     </div>
@@ -1052,7 +321,9 @@ function AdminAdventuresDashboard() {
                       <Textarea
                         rows={2}
                         value={draft.hero.headline}
-                        onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, headline: e.target.value } })}
+                        onChange={(e) =>
+                          setDraft({ ...draft, hero: { ...draft.hero, headline: e.target.value } })
+                        }
                         placeholder="e.g. EXPERIENCE KENYA BEYOND THE ORDINARY."
                       />
                     </div>
@@ -1064,7 +335,9 @@ function AdminAdventuresDashboard() {
                       <Textarea
                         rows={3}
                         value={draft.hero.subhead}
-                        onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, subhead: e.target.value } })}
+                        onChange={(e) =>
+                          setDraft({ ...draft, hero: { ...draft.hero, subhead: e.target.value } })
+                        }
                         placeholder="Journeys designed around your pace, your curiosity…"
                       />
                     </div>
@@ -1086,7 +359,9 @@ function AdminAdventuresDashboard() {
                   <Megaphone className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-lg text-foreground leading-none">Closing Call-To-Action (CTA)</h3>
+                  <h3 className="font-semibold text-lg text-foreground leading-none">
+                    Closing Call-To-Action (CTA)
+                  </h3>
                   <p className="text-xs text-foreground/55 mt-1">
                     The final invitation and contact button at the bottom of the /adventures page.
                   </p>
@@ -1106,7 +381,9 @@ function AdminAdventuresDashboard() {
                     </Label>
                     <Input
                       value={draft.cta.eyebrow}
-                      onChange={(e) => setDraft({ ...draft, cta: { ...draft.cta, eyebrow: e.target.value } })}
+                      onChange={(e) =>
+                        setDraft({ ...draft, cta: { ...draft.cta, eyebrow: e.target.value } })
+                      }
                     />
                   </div>
 
@@ -1116,7 +393,9 @@ function AdminAdventuresDashboard() {
                     </Label>
                     <Input
                       value={draft.cta.buttonLabel}
-                      onChange={(e) => setDraft({ ...draft, cta: { ...draft.cta, buttonLabel: e.target.value } })}
+                      onChange={(e) =>
+                        setDraft({ ...draft, cta: { ...draft.cta, buttonLabel: e.target.value } })
+                      }
                     />
                   </div>
 
@@ -1126,7 +405,9 @@ function AdminAdventuresDashboard() {
                     </Label>
                     <Input
                       value={draft.cta.headline}
-                      onChange={(e) => setDraft({ ...draft, cta: { ...draft.cta, headline: e.target.value } })}
+                      onChange={(e) =>
+                        setDraft({ ...draft, cta: { ...draft.cta, headline: e.target.value } })
+                      }
                     />
                   </div>
 
@@ -1137,7 +418,9 @@ function AdminAdventuresDashboard() {
                     <Textarea
                       rows={3}
                       value={draft.cta.body}
-                      onChange={(e) => setDraft({ ...draft, cta: { ...draft.cta, body: e.target.value } })}
+                      onChange={(e) =>
+                        setDraft({ ...draft, cta: { ...draft.cta, body: e.target.value } })
+                      }
                     />
                   </div>
                 </div>
@@ -1173,151 +456,30 @@ function AdminAdventuresDashboard() {
               disabled={saving}
               className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm text-xs"
             >
-              {saving ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Save className="w-3.5 h-3.5 mr-1" />}
+              {saving ? (
+                <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+              ) : (
+                <Save className="w-3.5 h-3.5 mr-1" />
+              )}
               Save changes
             </Button>
           </div>
         </div>
       )}
-
-      {/* ── Delete Confirmation Modal ── */}
-      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete adventure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              You're about to permanently remove{" "}
-              <span className="font-semibold text-foreground">"{deleteTarget?.name || "this adventure"}"</span>. This
-              action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={handleDeleteConfirm}
-              disabled={deleting}
-            >
-              {deleting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> Deleting…
-                </>
-              ) : (
-                "Delete Adventure"
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+    </>
   );
 }
 
-// ─── Dropdown Actions Menu Component ──────────────────────────────────────────
-
-function AdventureCardDropdown({
-  adventure,
-  onEdit,
-  onDuplicate,
-  onToggleFeatured,
-  onChangeStatus,
-  onMoveUp,
-  onMoveDown,
-  canMoveUp,
-  canMoveDown,
-  onDelete,
-}: {
-  adventure: AdventuresSignature;
-  onEdit: () => void;
-  onDuplicate: () => void;
-  onToggleFeatured: () => void;
-  onChangeStatus: (status: "published" | "draft" | "archived") => void;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
-  canMoveUp: boolean;
-  canMoveDown: boolean;
-  onDelete: () => void;
-}) {
-  const currentStatus = adventure.status ?? "published";
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label="Open adventure actions menu"
-          className="p-1.5 rounded-md bg-black/60 text-white/80 hover:text-white hover:bg-black/80 backdrop-blur transition-colors shadow-sm"
-        >
-          <MoreVertical className="w-3.5 h-3.5" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48 text-xs">
-        <DropdownMenuItem onClick={onEdit} className="cursor-pointer">
-          <Edit className="w-3.5 h-3.5 mr-2 text-primary" />
-          <span>Edit Adventure</span>
-        </DropdownMenuItem>
-
-        <DropdownMenuItem onClick={onDuplicate} className="cursor-pointer">
-          <Copy className="w-3.5 h-3.5 mr-2 text-foreground/60" />
-          <span>Duplicate</span>
-        </DropdownMenuItem>
-
-        <DropdownMenuItem onClick={onToggleFeatured} className="cursor-pointer">
-          <Star className={`w-3.5 h-3.5 mr-2 ${adventure.featured ? "fill-primary text-primary" : "text-foreground/60"}`} />
-          <span>{adventure.featured ? "Unmark Featured" : "Mark as Featured"}</span>
-        </DropdownMenuItem>
-
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="cursor-pointer">
-            <SlidersHorizontal className="w-3.5 h-3.5 mr-2 text-foreground/60" />
-            <span>Change Status</span>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-36 text-xs">
-            <DropdownMenuItem
-              onClick={() => onChangeStatus("published")}
-              className={`cursor-pointer ${currentStatus === "published" ? "font-semibold text-primary" : ""}`}
-            >
-              <span className="h-2 w-2 rounded-full bg-primary mr-2" />
-              <span>Published</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => onChangeStatus("draft")}
-              className={`cursor-pointer ${currentStatus === "draft" ? "font-semibold text-warning" : ""}`}
-            >
-              <span className="h-2 w-2 rounded-full bg-warning mr-2" />
-              <span>Draft</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => onChangeStatus("archived")}
-              className={`cursor-pointer ${currentStatus === "archived" ? "font-semibold text-foreground/60" : ""}`}
-            >
-              <span className="h-2 w-2 rounded-full bg-foreground/40 mr-2" />
-              <span>Archived</span>
-            </DropdownMenuItem>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-
-        <DropdownMenuSeparator />
-
-        <DropdownMenuItem onClick={onMoveUp} disabled={!canMoveUp} className="cursor-pointer">
-          <ArrowUp className="w-3.5 h-3.5 mr-2 text-foreground/60" />
-          <span>Move Up</span>
-        </DropdownMenuItem>
-
-        <DropdownMenuItem onClick={onMoveDown} disabled={!canMoveDown} className="cursor-pointer">
-          <ArrowDown className="w-3.5 h-3.5 mr-2 text-foreground/60" />
-          <span>Move Down</span>
-        </DropdownMenuItem>
-
-        <DropdownMenuSeparator />
-
-        <DropdownMenuItem onClick={onDelete} className="cursor-pointer text-destructive focus:text-destructive">
-          <Trash2 className="w-3.5 h-3.5 mr-2" />
-          <span>Delete</span>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+function humanSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB"];
+  let value = bytes / 1024;
+  let unitIndex = 0;
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024;
+    unitIndex += 1;
+  }
+  return `${value.toFixed(value >= 10 || unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
 }
 
 // ─── ManagedImageUpload ────────────────────────────────────────────────────────
@@ -1408,11 +570,27 @@ function ManagedImageUpload({
             <img src={value} alt="" className="mx-auto max-h-48 w-full object-contain" />
           </div>
           <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/30 p-3">
-            <Button type="button" size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}>
-              {busy ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Upload className="w-3.5 h-3.5 mr-1" />}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => fileRef.current?.click()}
+              disabled={busy}
+            >
+              {busy ? (
+                <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+              ) : (
+                <Upload className="w-3.5 h-3.5 mr-1" />
+              )}
               Replace
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => setLibraryOpen(true)} disabled={busy}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setLibraryOpen(true)}
+              disabled={busy}
+            >
               <FolderOpen className="w-3.5 h-3.5 mr-1" /> Library
             </Button>
             <Button
@@ -1448,7 +626,9 @@ function ManagedImageUpload({
           }}
           disabled={busy}
           className={`flex w-full flex-col items-center justify-center gap-3 border-2 border-dashed rounded-lg px-6 py-8 text-center transition-colors ${
-            drag ? "border-primary bg-primary/5" : "border-border bg-muted/30 hover:border-primary hover:bg-primary/5"
+            drag
+              ? "border-primary bg-primary/5"
+              : "border-border bg-muted/30 hover:border-primary hover:bg-primary/5"
           }`}
         >
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-foreground/70">
@@ -1461,7 +641,13 @@ function ManagedImageUpload({
         </button>
       )}
 
-      <Button type="button" variant="outline" size="sm" onClick={() => setLibraryOpen(true)} className="w-full">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => setLibraryOpen(true)}
+        className="w-full"
+      >
         <FolderOpen className="w-3.5 h-3.5 mr-1" /> Choose from media library
       </Button>
 
@@ -1478,8 +664,16 @@ function ManagedImageUpload({
       {value && (
         <div className="space-y-2 pt-1">
           <p className="text-xs font-medium text-foreground/60 capitalize">Focal point</p>
-          <FocalSlider label="Horizontal" value={focalX} onChange={(next) => onFocalChange?.(next, focalY)} />
-          <FocalSlider label="Vertical" value={focalY} onChange={(next) => onFocalChange?.(focalX, next)} />
+          <FocalSlider
+            label="Horizontal"
+            value={focalX}
+            onChange={(next) => onFocalChange?.(next, focalY)}
+          />
+          <FocalSlider
+            label="Vertical"
+            value={focalY}
+            onChange={(next) => onFocalChange?.(focalX, next)}
+          />
         </div>
       )}
 
@@ -1499,14 +693,28 @@ function ManagedImageUpload({
 
 // ─── FocalSlider ──────────────────────────────────────────────────────────────
 
-function FocalSlider({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+function FocalSlider({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+}) {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between gap-3">
         <p className="text-xs text-foreground/75">{label}</p>
         <span className="text-xs tabular-nums text-foreground/50">{Math.round(value)}%</span>
       </div>
-      <Slider value={[value]} min={0} max={100} step={1} onValueChange={([next]) => onChange(next ?? value)} />
+      <Slider
+        value={[value]}
+        min={0}
+        max={100}
+        step={1}
+        onValueChange={([next]) => onChange(next ?? value)}
+      />
     </div>
   );
 }

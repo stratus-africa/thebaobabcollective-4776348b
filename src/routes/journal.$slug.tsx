@@ -7,6 +7,8 @@ import { SiteImage } from "@/components/site/SiteImage";
 import { articles as staticArticles, getArticle as getStaticArticle } from "@/lib/content";
 import { getArticleBySlug, getArticles } from "@/lib/cms.functions";
 import { errorMessage } from "@/lib/route-error";
+import { PreviewNotice } from "@/components/site/PreviewNotice";
+import { parsePreviewSearch, previewRow } from "@/lib/content-preview.functions";
 
 type ArticleView = {
   slug: string;
@@ -39,9 +41,13 @@ function toView(row: any): ArticleView {
 }
 
 export const Route = createFileRoute("/journal/$slug")({
-  loader: async ({ params }) => {
+  validateSearch: parsePreviewSearch,
+  loaderDeps: ({ search }) => ({ preview: search.preview }),
+  loader: async ({ params, deps }) => {
     // Try DB first, fall back to static content.
-    const dbRow = await getArticleBySlug({ data: { slug: params.slug } }).catch(() => null);
+    const dbRow = deps.preview
+      ? await previewRow("journal_articles", params.slug, deps.preview)
+      : await getArticleBySlug({ data: { slug: params.slug } }).catch(() => null);
     let article: ArticleView | null = dbRow ? toView(dbRow) : null;
     if (!article) {
       const stat = getStaticArticle(params.slug);
@@ -61,7 +67,7 @@ export const Route = createFileRoute("/journal/$slug")({
 
     return { article, related };
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
     const a = loaderData?.article;
     const title = a ? `${a.title} — The Baobab Collective Journal` : "Journal";
     const desc = a?.excerpt ?? "Safari stories and inspiration.";
@@ -69,6 +75,7 @@ export const Route = createFileRoute("/journal/$slug")({
       meta: [
         { title },
         { name: "description", content: desc },
+        ...(match.search.preview ? [{ name: "robots", content: "noindex" }] : []),
         { property: "og:title", content: a?.title ?? title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "article" },
@@ -104,11 +111,13 @@ export const Route = createFileRoute("/journal/$slug")({
 });
 
 function ArticlePage() {
+  const { preview } = Route.useSearch();
   const { article, related } = Route.useLoaderData() as { article: ArticleView; related: ArticleView[] };
 
   return (
     <div className="bg-background min-h-screen">
       <Navbar />
+      <PreviewNotice show={Boolean(preview)} />
       <main>
         <article>
           <header className="bg-cream py-16 md:py-24">

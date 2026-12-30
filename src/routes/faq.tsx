@@ -1,3 +1,4 @@
+import { FormattedText } from "@/components/site/FormattedText";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
@@ -129,7 +130,7 @@ function FaqPage() {
                           {f.question}
                         </AccordionTrigger>
                         <AccordionContent className="text-foreground/75 leading-relaxed text-sm md:text-base pt-2 pb-4">
-                          {f.answer}
+                          <FormattedText value={f.answer} />
                         </AccordionContent>
                       </AccordionItem>
                     ))}

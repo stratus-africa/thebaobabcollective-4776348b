@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -16,6 +16,7 @@ import {
   Sparkles,
   Compass,
   Check,
+  Eye,
   Move,
   RotateCcw,
 } from "lucide-react";
@@ -40,6 +41,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Completeness, ContentStatusBadge } from "@/components/admin/content/ContentManager";
+import { SeoFields } from "@/components/admin/content/SeoFields";
+import { UnsavedGuard } from "@/components/admin/content/UnsavedGuard";
+import { openPreview } from "@/components/admin/content/open-preview";
+import { useRefreshContent } from "@/components/admin/content/use-refresh-content";
+import { adminDestinationRelations } from "@/lib/content-admin.functions";
+import { destinationCompleteness, missingLabels } from "@/lib/content-completeness";
 import { BEST_FOR_CATEGORIES, KENYA_REGIONS, KENYA_DESTINATIONS_DATA } from "@/lib/destinations.data";
 
 function slugify(s: string) {
@@ -72,6 +80,8 @@ type DestinationRecord = {
   featured?: boolean | null;
   related_destinations?: string[] | null;
   image: string;
+  seo_title?: string | null;
+  seo_description?: string | null;
   featured_trips: string[];
   sort_order: number;
   published: boolean;
@@ -97,9 +107,11 @@ const BLANK_DESTINATION: DestinationRecord = {
   featured: false,
   related_destinations: [],
   image: "",
+  seo_title: "",
+  seo_description: "",
   featured_trips: [],
   sort_order: 0,
-  published: true,
+  published: false,
 };
 
 const ALL_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -108,12 +120,28 @@ function AdminDestinationEdit() {
   const { id } = Route.useParams();
   const isNew = id === "new";
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const getFn = useServerFn(adminGet);
   const upsertFn = useServerFn(adminUpsert);
   const deleteFn = useServerFn(adminDelete);
 
   const [form, setForm] = useState<DestinationRecord>(BLANK_DESTINATION);
+  const [saved, setSaved] = useState<DestinationRecord>(BLANK_DESTINATION);
+  const leaving = useRef(false);
+  const dirty = JSON.stringify(form) !== JSON.stringify(saved);
+  const refreshContent = useRefreshContent();
+  const relationsFn = useServerFn(adminDestinationRelations);
+  const { data: relations } = useQuery({
+    queryKey: ["admin", "content", "destination-relations", saved.id],
+    queryFn: () => relationsFn({ data: { id: saved.id } }),
+    enabled: Boolean(saved.id),
+  });
+  const completeness = destinationCompleteness({
+    ...form,
+    short_description: form.short_description ?? null,
+    best_months: form.best_months ?? null,
+    seo_title: form.seo_title ?? null,
+    seo_description: form.seo_description ?? null,
+  });
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -168,7 +196,7 @@ function AdminDestinationEdit() {
 
   useEffect(() => {
     if (destination) {
-      setForm({
+      const loaded: DestinationRecord = {
         id: destination.id,
         name: destination.name ?? "",
         country: destination.country ?? "Kenya",
@@ -190,6 +218,8 @@ function AdminDestinationEdit() {
         featured: destination.featured ?? false,
         related_destinations: Array.isArray(destination.related_destinations) ? destination.related_destinations : [],
         image: destination.image ?? "",
+        seo_title: destination.seo_title ?? "",
+        seo_description: destination.seo_description ?? "",
         featured_trips: Array.isArray(destination.featured_trips)
           ? destination.featured_trips
           : typeof destination.featured_trips === "string"
@@ -199,7 +229,9 @@ function AdminDestinationEdit() {
         published: destination.published ?? true,
         created_at: destination.created_at,
         updated_at: destination.updated_at,
-      });
+      };
+      setForm(loaded);
+      setSaved(loaded);
     }
   }, [destination]);
 
@@ -207,16 +239,20 @@ function AdminDestinationEdit() {
     mutationFn: (row: DestinationRecord) => upsertFn({ data: { table: "destinations", row } }),
     onSuccess: async (saved: any) => {
       toast.success(`"${saved.name || "Destination"}" saved successfully.`);
-      queryClient.invalidateQueries({ queryKey: ["admin-list"] });
-      queryClient.invalidateQueries({ queryKey: ["destinations"] });
-      queryClient.invalidateQueries({ queryKey: ["destination", form.slug] });
+      void refreshContent();
       if (isNew && saved?.id) {
+        leaving.current = true;
         navigate({ to: "/admin/destinations/$id", params: { id: saved.id }, replace: true });
       } else {
         await refetch();
       }
     },
-    onError: (e: any) => toast.error(e?.message ?? "Could not save destination"),
+    onError: (e: any) =>
+      toast.error(
+        /duplicate key/i.test(e?.message ?? "")
+          ? "Another destination already uses this web address. Please choose a different one."
+          : "The destination could not be saved. Please try again.",
+      ),
   });
 
   function patch<K extends keyof DestinationRecord>(key: K, value: DestinationRecord[K]) {
@@ -259,8 +295,8 @@ function AdminDestinationEdit() {
     try {
       await deleteFn({ data: { table: "destinations", id } });
       toast.success("Destination deleted.");
-      queryClient.invalidateQueries({ queryKey: ["admin-list"] });
-      queryClient.invalidateQueries({ queryKey: ["destinations"] });
+      leaving.current = true;
+      void refreshContent();
       navigate({ to: "/admin/content/$table", params: { table: "destinations" } });
     } catch (err: any) {
       toast.error(err?.message ?? "Could not delete destination");
@@ -298,6 +334,7 @@ function AdminDestinationEdit() {
 
   return (
     <form onSubmit={handleSave} className="space-y-6 pb-12">
+      <UnsavedGuard isDirty={() => dirty && !leaving.current} />
       {/* ── Top Bar Header ───────────────────────────────────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
@@ -310,15 +347,9 @@ function AdminDestinationEdit() {
           </Link>
           <div className="flex items-center gap-3">
             <h1 className="font-semibold text-xl text-foreground">{isNew ? "New Destination" : "Edit Destination"}</h1>
-            {!isNew && (
-              <Badge
-                variant={form.published ? "default" : "secondary"}
-                className={form.published ? "bg-primary text-primary-foreground" : ""}
-              >
-                {form.published ? "Active" : "Draft"}
-              </Badge>
-            )}
+            {!isNew && <ContentStatusBadge status={saved.published ? "published" : "draft"} />}
           </div>
+          <Completeness percent={completeness.percent} missing={missingLabels(completeness)} />
           {!isNew && form.slug && (
             <div className="flex items-center gap-2 text-xs text-foreground/60 pt-1">
               <span className="font-medium text-foreground/75">Permalink:</span>
@@ -337,6 +368,23 @@ function AdminDestinationEdit() {
           >
             Cancel
           </Button>
+          {saved.id && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={dirty}
+              title={dirty ? "Save your changes to preview them" : undefined}
+              onClick={() =>
+                void openPreview(
+                  "destinations",
+                  `/destinations/${saved.slug}`,
+                  saved.published ? "published" : "draft",
+                )
+              }
+            >
+              <Eye /> Preview
+            </Button>
+          )}
           <Button
             type="submit"
             disabled={mUpsert.isPending}
@@ -535,7 +583,7 @@ function AdminDestinationEdit() {
                 <span className="text-xs text-foreground/60 capitalize">Status</span>
                 <label className="flex items-center gap-2 text-sm cursor-pointer font-medium">
                   <Checkbox checked={form.published} onCheckedChange={(v) => patch("published", !!v)} id="published" />
-                  <span>Active / Published</span>
+                  <span>Published</span>
                 </label>
               </div>
 
@@ -593,7 +641,7 @@ function AdminDestinationEdit() {
                       className="text-xs text-destructive hover:bg-destructive/10 hover:text-destructive px-2"
                       onClick={() => setDeleteOpen(true)}
                     >
-                      <Trash2 className="w-3.5 h-3.5 mr-1" /> Move to trash
+                      <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete destination
                     </Button>
                   </div>
                 )}
@@ -773,6 +821,52 @@ function AdminDestinationEdit() {
               </div>
             </div>
           </div>
+
+          <section className="rounded-lg border bg-background p-5">
+            <h3 className="mb-4 text-base font-semibold">Search engines</h3>
+            <SeoFields
+              title={form.seo_title ?? ""}
+              description={form.seo_description ?? ""}
+              onTitle={(v) => patch("seo_title", v)}
+              onDescription={(v) => patch("seo_description", v)}
+            />
+          </section>
+
+          {relations && (
+            <section className="space-y-4 rounded-lg border bg-background p-5 text-sm">
+              <h3 className="text-base font-semibold">Shown on this page</h3>
+              <div>
+                <h4 className="mb-1.5 font-medium">Related adventures</h4>
+                {relations.adventures.length === 0 && (
+                  <p className="text-muted-foreground">None. Link one from the adventure's own page.</p>
+                )}
+                <ul className="space-y-1">
+                  {relations.adventures.map((a) => (
+                    <li key={a.slug}>
+                      <Link
+                        to="/admin/adventures/$slug"
+                        params={{ slug: a.slug }}
+                        className="text-primary hover:underline"
+                      >
+                        {a.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h4 className="mb-1.5 font-medium">Related lodges</h4>
+                {relations.lodges.length === 0 && (
+                  <p className="text-muted-foreground">None. Choose this destination on a lodge.</p>
+                )}
+                <ul className="space-y-1">
+                  {relations.lodges.map((l) => (
+                    <li key={l.id}>{l.name}</li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          )}
 
           {/* URL Slug & Attributes */}
           <div className="rounded-lg border border-border bg-background overflow-hidden">

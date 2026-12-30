@@ -26,7 +26,7 @@ function normalize(row: any): Article {
   };
 }
 
-export const Route = createFileRoute("/journal")({
+export const Route = createFileRoute("/journal/")({
   loader: async () => {
     const db = await getArticles().catch(() => [] as any[]);
     const list: Article[] = db && db.length > 0

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAdventureEditorDraft, normalizeAdventureSignatures, slugifyAdventureSegment } from "./adventures.functions";
+import { blankAdventure, normalizeAdventureSignatures, slugifyAdventureSegment } from "./adventures.functions";
 
 describe("adventure slug normalization", () => {
   it("creates a valid URL-safe slug from a title", () => {
@@ -26,16 +26,9 @@ describe("adventure slug normalization", () => {
   });
 
   it("creates a blank draft for new adventure records", () => {
-    const draft = getAdventureEditorDraft(
-      {
-        hero: { eyebrow: "", headline: "", subhead: "", image: "", imageAlt: "" },
-        cta: { eyebrow: "", headline: "", body: "", buttonLabel: "" },
-        signatures: [],
-      },
-      "new",
-    );
+    const draft = blankAdventure();
 
-    expect(draft.slug).toBe("new");
+    expect(draft.slug).toBe("");
     expect(draft.name).toBe("");
     expect(draft.status).toBe("draft");
     expect(Array.isArray(draft.highlights)).toBe(true);

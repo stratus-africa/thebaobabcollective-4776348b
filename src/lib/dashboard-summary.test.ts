@@ -15,7 +15,18 @@ const nothing = {
   draftArticles: 0,
   brokenImages: new Set<string>(),
 };
-const place = { id: "1", name: "Malindi", image: "/m.webp", country: "Kenya", region: "Coast" };
+const place = {
+  id: "1",
+  name: "Malindi",
+  image: "/m.webp",
+  country: "Kenya",
+  region: "Coast",
+  short_description: "Coast",
+  best_months: ["Jan"],
+  best_season: "Jan",
+  seo_title: "Malindi",
+  seo_description: "Coast",
+};
 
 describe("dashboard summary", () => {
   it("shows no actions when nothing in the data needs one", () => {
@@ -29,7 +40,7 @@ describe("dashboard summary", () => {
     });
     expect(item?.count).toBe(1);
     expect(item?.records).toEqual([
-      { label: "Malindi", detail: "Missing: Description", to: "/admin/destinations/1" },
+      { label: "Malindi", detail: "80% complete. Missing: Description", to: "/admin/destinations/1" },
     ]);
   });
 

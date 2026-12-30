@@ -1,3 +1,4 @@
+import { plainText } from "@/lib/plain-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { Navbar } from "@/components/site/Navbar";
@@ -75,7 +76,7 @@ function TestimonialsPage() {
                       <Star key={i} className="w-4 h-4 fill-gold text-gold" />
                     ))}
                   </div>
-                  <p className="font-serif text-lg leading-relaxed text-foreground mb-5 flex-1">"{t.quote}"</p>
+                  <p className="font-serif text-lg leading-relaxed text-foreground mb-5 flex-1">"{plainText(t.quote)}"</p>
                   <div>
                     <p className="text-sm font-medium text-foreground">{t.name}</p>
                     {t.location && (

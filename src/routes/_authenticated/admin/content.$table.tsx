@@ -1,196 +1,215 @@
 import { useMemo, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { adminList, adminUpsert, adminDelete } from "@/lib/admin.functions";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  Building,
+  HelpCircle,
+  LayoutList,
+  MapPin,
+  Plus,
+  Star,
+  type LucideIcon,
+} from "lucide-react";
+import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { MultiImageUploader } from "@/components/admin/MultiImageUploader";
+import { RichTextEditor } from "@/components/admin/RichTextEditor";
+import { ContentManager } from "@/components/admin/content/ContentManager";
+import { DiscardDialog } from "@/components/admin/content/UnsavedGuard";
+import { useRefreshContent } from "@/components/admin/content/use-refresh-content";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { toast } from "sonner";
-import {
-  Trash2,
-  Plus,
-  Pencil,
-  Eye,
-  Search,
-  Star,
-  MapPin,
-  Image as ImageIcon,
-  Upload,
-  X,
-  RefreshCw,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-} from "lucide-react";
-import { RichTextEditor } from "@/components/admin/RichTextEditor";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { adminGet, adminUpsert } from "@/lib/admin.functions";
+import { adminListContent } from "@/lib/content-admin.functions";
+import { parseContentSearch, type ContentItem, type TableKind } from "@/lib/content-items";
+import { hasBuiltInDestination } from "@/lib/destinations.data";
 
-const TABLE_LABELS: Record<string, string> = {
-  journey_categories: "Journey Categories",
-  itineraries: "Journeys",
-  journal_articles: "Articles",
-  lodges: "Lodges",
-  destinations: "Destinations",
-  testimonials: "Testimonials",
-  faqs: "FAQs",
-  adventures: "Adventures",
+type FormKind = Exclude<TableKind, "destinations" | "journal_articles">;
+
+type Section = {
+  label: string;
+  description: string;
+  singular: string;
+  plural: string;
+  groupLabel?: string;
+  icon: LucideIcon;
 };
-
-const TABLE_SINGULAR: Record<string, string> = {
-  journey_categories: "Category",
-  itineraries: "Journey",
-  journal_articles: "Article",
-  lodges: "Lodge",
-  destinations: "Destination",
-  testimonials: "Testimonial",
-  faqs: "FAQ",
-  adventures: "Adventure",
-};
-
-const VIEW_PATH: Record<string, (row: any) => string | null> = {
-  itineraries: (r) => (r.slug ? `/journeys/${r.slug}` : null),
-  destinations: (r) => (r.slug ? `/destinations/${r.slug}` : null),
-  lodges: (r) => (r.slug ? `/lodges/${r.slug}` : null),
-  journal_articles: (r) => (r.slug ? `/journal/${r.slug}` : null),
-  journey_categories: (r) => (r.slug ? `/journeys?cat=${r.slug}` : null),
-  testimonials: () => null,
-  faqs: () => null,
-  adventures: (r) => (r.slug ? `/adventures/${r.slug}` : null),
-};
-
-const GROUP_FIELD: Record<string, { field: string; label: string }> = {
-  destinations: { field: "region", label: "regions" },
-  lodges: { field: "location", label: "locations" },
-  itineraries: { field: "nights", label: "lengths" },
-  journal_articles: { field: "category", label: "categories" },
-  testimonials: { field: "location", label: "locations" },
-  faqs: { field: "category", label: "categories" },
-  journey_categories: { field: "slug", label: "categories" },
-  adventures: { field: "region", label: "regions" },
-};
-
-const IMAGE_FIELD: Record<string, string> = {
-  destinations: "image",
-  lodges: "hero_image",
-  itineraries: "image",
-  journal_articles: "image",
-  journey_categories: "hero_image",
-  adventures: "image",
-};
-
-const SUBTITLE: Record<string, (r: any) => string> = {
-  destinations: (r) => [r.country, r.region].filter(Boolean).join(", "),
-  lodges: (r) => r.location ?? "",
-  itineraries: (r) => r.nights ?? "",
-  journal_articles: (r) => [r.category, r.date].filter(Boolean).join(" · "),
-  testimonials: (r) => r.location ?? "",
-  faqs: (r) => r.category ?? "",
-  journey_categories: (r) => r.tagline ?? "",
-  adventures: (r) => [r.region, r.terrain].filter(Boolean).join(" · "),
-};
-
-type FieldType = "text" | "textarea" | "rich" | "number" | "bool" | "array" | "image" | "images";
-type FieldDef = { name: string; label: string; type: FieldType; placeholder?: string; icon?: "pin" | "hash" };
-
-const FORM_LAYOUT: Record<string, { rows: FieldDef[][] }> = {
+const SECTIONS: Record<FormKind | "destinations", Section> = {
   destinations: {
-    rows: [
-      [{ name: "name", label: "Name", type: "text", placeholder: "e.g. Bali", icon: "pin" }],
-      [
-        { name: "country", label: "Country", type: "text", placeholder: "e.g. Indonesia" },
-        { name: "region", label: "Region", type: "text", placeholder: "e.g. Asia" },
-      ],
-      [
-        { name: "slug", label: "Slug", type: "text", placeholder: "auto-from-name" },
-        { name: "best_season", label: "Best Season", type: "text", placeholder: "e.g. May – Oct" },
-      ],
-      [{ name: "description", label: "Description", type: "rich", placeholder: "Describe this destination…" }],
-      [{ name: "image", label: "Hero Image", type: "image" }],
-      [{ name: "featured_trips", label: "Featured Trips (one per line)", type: "array" }],
-      [
-        { name: "sort_order", label: "Sort Order", type: "number", icon: "hash" },
-        { name: "published", label: "Active", type: "bool" },
-      ],
-    ],
+    label: "Destinations",
+    description: "The places shown on your website and map.",
+    singular: "destination",
+    plural: "destinations",
+    groupLabel: "Region",
+    icon: MapPin,
   },
   lodges: {
+    label: "Lodges",
+    description: "Your partner lodges and where they are.",
+    singular: "lodge",
+    plural: "lodges",
+    groupLabel: "Location",
+    icon: Building,
+  },
+  testimonials: {
+    label: "Testimonials",
+    description: "What your guests say about their journeys.",
+    singular: "testimonial",
+    plural: "testimonials",
+    groupLabel: "Rating",
+    icon: Star,
+  },
+  faqs: {
+    label: "FAQs",
+    description: "Questions and answers for travellers.",
+    singular: "FAQ",
+    plural: "FAQs",
+    groupLabel: "Category",
+    icon: HelpCircle,
+  },
+  itineraries: {
+    label: "Journeys",
+    description: "Individual journey pages.",
+    singular: "journey",
+    plural: "journeys",
+    groupLabel: "Length",
+    icon: LayoutList,
+  },
+  journey_categories: {
+    label: "Journey Categories",
+    description: "Groups of journeys.",
+    singular: "category",
+    plural: "categories",
+    icon: LayoutList,
+  },
+};
+
+type FieldType =
+  | "text"
+  | "textarea"
+  | "rich"
+  | "number"
+  | "bool"
+  | "array"
+  | "image"
+  | "images"
+  | "select"
+  | "destination";
+type FieldDef = {
+  name: string;
+  label: string;
+  type: FieldType;
+  placeholder?: string;
+  icon?: "pin" | "hash";
+  options?: string[];
+};
+const REQUIRED = ["name", "title", "question"];
+
+const FORM_LAYOUT: Record<string, { rows: FieldDef[][] }> = {
+  lodges: {
     rows: [
-      [{ name: "name", label: "Name", type: "text", placeholder: "e.g. Singita Sabi Sand", icon: "pin" }],
       [
-        { name: "location", label: "Location", type: "text", placeholder: "e.g. Sabi Sand, South Africa" },
-        { name: "slug", label: "Slug", type: "text", placeholder: "auto-from-name" },
+        {
+          name: "name",
+          label: "Name",
+          type: "text",
+          placeholder: "e.g. Singita Sabi Sand",
+          icon: "pin",
+        },
       ],
-      [{ name: "description", label: "Description", type: "rich", placeholder: "Describe this lodge…" }],
+      [
+        {
+          name: "location",
+          label: "Location",
+          type: "text",
+          placeholder: "e.g. Maasai Mara, Kenya",
+        },
+        { name: "destination_id", label: "Destination", type: "destination" },
+      ],
+      [{ name: "slug", label: "Web address", type: "text", placeholder: "Created from the name" }],
+      [
+        {
+          name: "description",
+          label: "Description",
+          type: "rich",
+          placeholder: "Describe this lodge…",
+        },
+      ],
       [{ name: "hero_image", label: "Hero Image", type: "image" }],
       [{ name: "gallery", label: "Gallery", type: "images" }],
       [{ name: "amenities", label: "Amenities (one per line)", type: "array" }],
       [
         { name: "price_from_usd", label: "Price from (USD)", type: "number" },
-        { name: "sort_order", label: "Sort Order", type: "number", icon: "hash" },
+        { name: "sort_order", label: "Display order (lowest first)", type: "number", icon: "hash" },
       ],
-      [{ name: "published", label: "Active", type: "bool" }],
+      [{ name: "seo_title", label: "Search title (blank uses the name)", type: "text" }],
+      [
+        {
+          name: "seo_description",
+          label: "Search description (blank uses the description)",
+          type: "textarea",
+        },
+      ],
+      [{ name: "published", label: "Published", type: "bool" }],
     ],
   },
   itineraries: {
     rows: [
-      [{ name: "name", label: "Name", type: "text", placeholder: "e.g. Okavango Reverie", icon: "pin" }],
+      [
+        {
+          name: "name",
+          label: "Name",
+          type: "text",
+          placeholder: "e.g. Okavango Reverie",
+          icon: "pin",
+        },
+      ],
       [
         { name: "nights", label: "Nights", type: "text", placeholder: "e.g. 8 nights" },
         { name: "slug", label: "Slug", type: "text", placeholder: "auto-from-name" },
       ],
-      [{ name: "category_id", label: "Category ID", type: "text", placeholder: "uuid of journey_categories row" }],
-      [{ name: "description", label: "Description", type: "rich", placeholder: "Describe this journey…" }],
+      [
+        {
+          name: "category_id",
+          label: "Category ID",
+          type: "text",
+          placeholder: "uuid of journey_categories row",
+        },
+      ],
+      [
+        {
+          name: "description",
+          label: "Description",
+          type: "rich",
+          placeholder: "Describe this journey…",
+        },
+      ],
       [{ name: "highlights", label: "Highlights (one per line)", type: "array" }],
       [{ name: "image", label: "Hero Image", type: "image" }],
       [{ name: "price_from_usd", label: "Price from (USD)", type: "number" }],
       [
-        { name: "sort_order", label: "Sort Order", type: "number", icon: "hash" },
-        { name: "published", label: "Active", type: "bool" },
-      ],
-    ],
-  },
-  journal_articles: {
-    rows: [
-      [{ name: "title", label: "Title", type: "text" }],
-      [
-        { name: "slug", label: "Slug", type: "text" },
-        { name: "category", label: "Category", type: "text" },
-      ],
-      [
-        { name: "date", label: "Date", type: "text", placeholder: "e.g. Oct 2026" },
-        { name: "read_time", label: "Read time", type: "text", placeholder: "e.g. 6 min" },
-      ],
-      [{ name: "excerpt", label: "Excerpt", type: "textarea" }],
-      [{ name: "image", label: "Hero Image", type: "image" }],
-      [{ name: "content", label: "Paragraphs (one per line)", type: "array" }],
-      [
-        { name: "sort_order", label: "Sort Order", type: "number", icon: "hash" },
-        { name: "published", label: "Active", type: "bool" },
+        { name: "sort_order", label: "Display order (lowest first)", type: "number", icon: "hash" },
+        { name: "published", label: "Published", type: "bool" },
       ],
     ],
   },
@@ -204,8 +223,8 @@ const FORM_LAYOUT: Record<string, { rows: FieldDef[][] }> = {
       [{ name: "intro", label: "Intro", type: "rich" }],
       [{ name: "hero_image", label: "Hero Image", type: "image" }],
       [
-        { name: "sort_order", label: "Sort Order", type: "number", icon: "hash" },
-        { name: "published", label: "Active", type: "bool" },
+        { name: "sort_order", label: "Display order (lowest first)", type: "number", icon: "hash" },
+        { name: "published", label: "Published", type: "bool" },
       ],
     ],
   },
@@ -218,101 +237,36 @@ const FORM_LAYOUT: Record<string, { rows: FieldDef[][] }> = {
       ],
       [{ name: "quote", label: "Quote", type: "rich" }],
       [
-        { name: "rating", label: "Rating (1–5)", type: "number" },
-        { name: "sort_order", label: "Sort Order", type: "number", icon: "hash" },
+        {
+          name: "rating",
+          label: "Rating (stars)",
+          type: "select",
+          options: ["5", "4", "3", "2", "1"],
+        },
+        { name: "sort_order", label: "Display order (lowest first)", type: "number", icon: "hash" },
       ],
-      [{ name: "published", label: "Active", type: "bool" }],
+      [{ name: "published", label: "Published", type: "bool" }],
     ],
   },
   faqs: {
     rows: [
       [{ name: "question", label: "Question", type: "text" }],
-      [{ name: "category", label: "Category", type: "text", placeholder: "planning | conservation | logistics" }],
+      [
+        {
+          name: "category",
+          label: "Category",
+          type: "select",
+          options: ["planning", "conservation", "logistics"],
+        },
+      ],
       [{ name: "answer", label: "Answer", type: "rich" }],
       [
-        { name: "sort_order", label: "Sort Order", type: "number", icon: "hash" },
-        { name: "published", label: "Active", type: "bool" },
-      ],
-    ],
-  },
-  adventures: {
-    rows: [
-      [{ name: "name", label: "Name", type: "text", placeholder: "e.g. Okavango on Foot", icon: "pin" }],
-      [
-        { name: "region", label: "Region", type: "text", placeholder: "e.g. Botswana" },
-        { name: "terrain", label: "Terrain", type: "text", placeholder: "e.g. Delta & Waterways" },
-      ],
-      [
-        { name: "nights", label: "Nights", type: "text", placeholder: "e.g. 8 nights" },
-        { name: "slug", label: "Slug", type: "text", placeholder: "auto-from-name" },
-      ],
-      [
-        { name: "difficulty", label: "Difficulty", type: "text", placeholder: "e.g. Moderate" },
-        { name: "tagline", label: "Tagline", type: "text", placeholder: "Short tagline" },
-      ],
-      [{ name: "description", label: "Description", type: "rich", placeholder: "Describe this adventure…" }],
-      [{ name: "highlights", label: "Highlights (one per line)", type: "array" }],
-      [{ name: "image", label: "Hero Image", type: "image" }],
-      [{ name: "gallery", label: "Gallery", type: "images" }],
-      [
-        { name: "price_from_usd", label: "Price from (USD)", type: "number" },
-        { name: "deposit_usd", label: "Deposit (USD)", type: "number" },
-      ],
-      [
-        { name: "sort_order", label: "Sort Order", type: "number", icon: "hash" },
-        { name: "published", label: "Active", type: "bool" },
+        { name: "sort_order", label: "Display order (lowest first)", type: "number", icon: "hash" },
+        { name: "published", label: "Published", type: "bool" },
       ],
     ],
   },
 };
-
-const SORT_OPTIONS: Record<string, { value: string; label: string }[]> = {
-  destinations: [
-    { value: "sort_order", label: "Sort Order" },
-    { value: "name", label: "Name" },
-    { value: "country", label: "Country" },
-    { value: "created_at", label: "Newest" },
-  ],
-  lodges: [
-    { value: "sort_order", label: "Sort Order" },
-    { value: "name", label: "Name" },
-    { value: "price_from_usd", label: "Price" },
-    { value: "created_at", label: "Newest" },
-  ],
-  itineraries: [
-    { value: "sort_order", label: "Sort Order" },
-    { value: "name", label: "Name" },
-    { value: "price_from_usd", label: "Price" },
-    { value: "created_at", label: "Newest" },
-  ],
-  journal_articles: [
-    { value: "sort_order", label: "Sort Order" },
-    { value: "title", label: "Title" },
-    { value: "published_at", label: "Published" },
-    { value: "created_at", label: "Newest" },
-  ],
-  journey_categories: [
-    { value: "sort_order", label: "Sort Order" },
-    { value: "title", label: "Title" },
-  ],
-  testimonials: [
-    { value: "sort_order", label: "Sort Order" },
-    { value: "name", label: "Name" },
-    { value: "rating", label: "Rating" },
-  ],
-  faqs: [
-    { value: "sort_order", label: "Sort Order" },
-    { value: "category", label: "Category" },
-  ],
-  adventures: [
-    { value: "sort_order", label: "Sort Order" },
-    { value: "name", label: "Name" },
-    { value: "price_from_usd", label: "Price" },
-    { value: "created_at", label: "Newest" },
-  ],
-};
-
-const PAGE_SIZE = 12;
 
 function slugify(s: string) {
   return s
@@ -322,156 +276,114 @@ function slugify(s: string) {
     .replace(/^-|-$/g, "");
 }
 
-function fileToBase64(file: File): Promise<{ base64: string; contentType: string; filename: string }> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      const base64 = result.split(",")[1] ?? "";
-      resolve({ base64, contentType: file.type || "image/jpeg", filename: file.name });
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
-import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { Building, HelpCircle, LayoutList, MapPin as HeaderMapPin, Star as HeaderStar, type LucideIcon } from "lucide-react";
-const TABLE_ICONS: Record<string, LucideIcon> = {
-  destinations: HeaderMapPin,
-  lodges: Building,
-  testimonials: HeaderStar,
-  faqs: HelpCircle,
-};
-
 export const Route = createFileRoute("/_authenticated/admin/content/$table")({
-  component: ContentAdmin,
+  validateSearch: parseContentSearch,
+  beforeLoad: ({ params }) => {
+    if (params.table === "adventures") throw redirect({ to: "/admin/adventures" });
+    if (params.table === "journal_articles") throw redirect({ to: "/admin/journal" });
+    if (!(params.table in SECTIONS)) throw notFound();
+  },
+  notFoundComponent: () => <p className="py-16 text-center">This section does not exist.</p>,
+  component: ContentPage,
 });
 
-function ContentAdmin() {
+function ContentPage() {
   const { table } = Route.useParams();
+  return <ContentAdmin key={table} table={table as keyof typeof SECTIONS} />;
+}
+
+function ContentAdmin({ table }: { table: keyof typeof SECTIONS }) {
+  const search = Route.useSearch();
+  const setSearch = Route.useNavigate();
   const navigate = useNavigate();
-  const list = useServerFn(adminList);
   const upsert = useServerFn(adminUpsert);
-  const del = useServerFn(adminDelete);
-  const qc = useQueryClient();
+  const get = useServerFn(adminGet);
+  const refresh = useRefreshContent();
+  const section = SECTIONS[table];
 
   const [editing, setEditing] = useState<any | null>(null);
-  const [open, setOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
-  const [search, setSearch] = useState("");
-  const [groupFilter, setGroupFilter] = useState<string>("__all__");
-  const [featuredOnly, setFeaturedOnly] = useState(false);
-  const [activeOnly, setActiveOnly] = useState(false);
-
-  const [page, setPage] = useState(1);
-  const [orderBy, setOrderBy] = useState<string>("sort_order");
-  const [orderDir, setOrderDir] = useState<"asc" | "desc">("asc");
-
+  const [original, setOriginal] = useState("");
+  const [discarding, setDiscarding] = useState(false);
   const layout = FORM_LAYOUT[table];
   const flatFields = useMemo(() => (layout?.rows ?? []).flat(), [layout]);
-  const group = GROUP_FIELD[table];
-  const imageField = IMAGE_FIELD[table];
-  const subtitleFn = SUBTITLE[table] ?? (() => "");
-  const viewPath = VIEW_PATH[table] ?? (() => null);
-  const label = TABLE_LABELS[table] ?? table;
-  const singular = TABLE_SINGULAR[table] ?? "Item";
-  const sortOptions = SORT_OPTIONS[table] ?? [{ value: "sort_order", label: "Sort Order" }];
 
-  const { data, isLoading, isFetching } = useQuery({
-    queryKey: ["admin", table, { page, orderBy, orderDir }],
-    queryFn: () => list({ data: { table: table as any, page, pageSize: PAGE_SIZE, orderBy, orderDir } }),
-  });
-  const rows = data?.rows ?? [];
-  const total = data?.count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const open = (row: any) => {
+    setEditing(row);
+    setOriginal(JSON.stringify(row));
+  };
+  const close = () => {
+    setEditing(null);
+    setDiscarding(false);
+  };
+  const requestClose = () => {
+    if (JSON.stringify(editing) === original) close();
+    else setDiscarding(true);
+  };
 
   const mUpsert = useMutation({
-    mutationFn: (row: any) => upsert({ data: { table: table as any, row } }),
-    onSuccess: (_d, vars: any) => {
-      qc.invalidateQueries({ queryKey: ["admin", table] });
-      toast.success("Saved");
+    mutationFn: (row: any) => upsert({ data: { table, row } }),
+    onSuccess: async (_d, vars: any) => {
       // Clear any rich-text drafts for this record
       try {
         Object.keys(localStorage).forEach((k) => {
           if (k.startsWith(`cms:rt:${table}:${vars.id || "new"}:`)) localStorage.removeItem(k);
         });
-      } catch {}
-      setOpen(false);
+      } catch {
+        /* Storage may be unavailable. */
+      }
+      close();
+      await refresh();
+      toast.success("Saved");
     },
-    onError: (e: any) => toast.error(e.message ?? "Error"),
+    onError: (e: any) =>
+      toast.error(
+        /duplicate key/i.test(e?.message ?? "")
+          ? "Another item already uses this web address. Please choose a different one."
+          : "It could not be saved. Please check the fields and try again.",
+      ),
   });
-  const mDel = useMutation({
-    mutationFn: (id: string) => del({ data: { table: table as any, id } }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin", table] });
-      toast.success("Deleted");
-      setDeleteTarget(null);
-    },
-    onError: (e: any) => toast.error(e.message ?? "Error"),
+  const mOpen = useMutation({
+    mutationFn: (item: ContentItem) => get({ data: { table, id: item.id } }),
+    onSuccess: (row) => (row ? open(row) : toast.error("This item no longer exists.")),
+    onError: () => toast.error("This item could not be opened. Please try again."),
   });
-
-  const groupOptions = useMemo(() => {
-    if (!group) return [] as string[];
-    const set = new Set<string>();
-    rows.forEach((r: any) => {
-      const v = r[group.field];
-      if (typeof v === "string" && v.trim()) set.add(v);
-    });
-    return Array.from(set).sort();
-  }, [rows, group]);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return rows.filter((r: any) => {
-      if (activeOnly && !r.published) return false;
-      if (featuredOnly && (r.sort_order ?? 0) <= 0) return false;
-      if (group && groupFilter !== "__all__" && r[group.field] !== groupFilter) return false;
-      if (!q) return true;
-      const title = r.name ?? r.title ?? r.question ?? "";
-      const sub = subtitleFn(r);
-      return (title + " " + sub).toLowerCase().includes(q);
-    });
-  }, [rows, search, groupFilter, activeOnly, featuredOnly, group, subtitleFn]);
 
   const startCreate = () => {
+    if (table === "destinations") {
+      void navigate({ to: "/admin/destinations/$id", params: { id: "new" } });
+      return;
+    }
     const blank: any = { id: "" };
     flatFields.forEach((f) => {
-      blank[f.name] =
-        f.type === "bool" ? true : f.type === "number" ? 0 : f.type === "array" || f.type === "images" ? [] : "";
+      if (f.type === "destination") blank[f.name] = null;
+      else if (f.type === "bool") blank[f.name] = false;
+      else if (f.type === "select") blank[f.name] = f.options?.[0] ?? "";
+      else if (f.type === "array" || f.type === "images") blank[f.name] = [];
+      else if (f.type === "number") blank[f.name] = f.name === "sort_order" ? 0 : null;
+      else blank[f.name] = "";
     });
-    setEditing(blank);
-    setOpen(true);
+    open(blank);
   };
-  const startEdit = (row: any) => {
-    setEditing({ ...row });
-    setOpen(true);
+  const startEdit = (item: ContentItem) => {
+    if (table === "destinations") {
+      void navigate({ to: "/admin/destinations/$id", params: { id: item.id } });
+    } else mOpen.mutate(item);
   };
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     const row: any = { ...editing };
-    if ("slug" in row && !row.slug) {
-      const seed = row.name ?? row.title ?? row.question ?? "";
-      if (seed) row.slug = slugify(String(seed));
-    }
+    if ("slug" in row) row.slug = slugify(String(row.slug || row.name || row.title || ""));
     flatFields.forEach((f) => {
-      if (f.type === "number" && row[f.name] !== null && row[f.name] !== "") row[f.name] = Number(row[f.name]);
-      if (f.type === "array" && typeof row[f.name] === "string") {
-        row[f.name] = (row[f.name] as string)
-          .split("\n")
-          .map((s) => s.trim())
-          .filter(Boolean);
+      const value = row[f.name];
+      if (f.type === "number" || f.name === "rating") {
+        row[f.name] =
+          value === "" || value == null ? (f.name === "sort_order" ? 0 : null) : Number(value);
       }
-      if (f.type === "images") {
-        const raw = row[f.name];
-        if (typeof raw === "string") {
-          row[f.name] = raw
-            .split("\n")
-            .map((s) => s.trim())
-            .filter(Boolean);
-        } else if (!Array.isArray(raw)) {
-          row[f.name] = [];
-        }
+      if ((f.type === "array" || f.type === "images") && typeof value === "string") {
+        row[f.name] = value
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean);
       }
     });
     mUpsert.mutate(row);
@@ -479,213 +391,42 @@ function ContentAdmin() {
 
   return (
     <div>
-      {/* Page header */}
-      <AdminPageHeader
-        icon={TABLE_ICONS[table] ?? LayoutList}
-        title={label}
-        description={`Manage your ${label.toLowerCase()} catalog — create, edit, and publish.`}
-      >
+      <AdminPageHeader icon={section.icon} title={section.label} description={section.description}>
         <Button onClick={startCreate}>
-          <Plus /> Add {singular}
+          <Plus /> Add {section.singular}
         </Button>
       </AdminPageHeader>
 
-      {/* Filter bar */}
-      <div className="bg-background border border-border p-4 mb-6 rounded-lg">
-        <div className="grid gap-3 md:grid-cols-[1fr_200px_200px_auto]">
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Search ${label.toLowerCase()}…`}
-              className="pl-9"
-            />
-          </div>
-          {group ? (
-            <Select value={groupFilter} onValueChange={setGroupFilter}>
-              <SelectTrigger>
-                <SelectValue placeholder={`All ${group.label}`} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all__">All {group.label}</SelectItem>
-                {groupOptions.map((o) => (
-                  <SelectItem key={o} value={o}>
-                    {o}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <div />
-          )}
-          <Select
-            value={`${orderBy}:${orderDir}`}
-            onValueChange={(v) => {
-              const [col, dir] = v.split(":");
-              setOrderBy(col);
-              setOrderDir(dir as "asc" | "desc");
-              setPage(1);
-            }}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {sortOptions.map((s) => (
-                <span key={s.value}>
-                  <SelectItem value={`${s.value}:asc`}>{s.label} ↑</SelectItem>
-                  <SelectItem value={`${s.value}:desc`}>{s.label} ↓</SelectItem>
-                </span>
-              ))}
-            </SelectContent>
-          </Select>
-          <div className="flex items-center gap-5 px-1">
-            <label className="flex items-center gap-2 text-sm cursor-pointer">
-              <Checkbox checked={featuredOnly} onCheckedChange={(v) => setFeaturedOnly(!!v)} />
-              <span>Featured</span>
-            </label>
-            <label className="flex items-center gap-2 text-sm cursor-pointer">
-              <Checkbox checked={activeOnly} onCheckedChange={(v) => setActiveOnly(!!v)} />
-              <span>Active</span>
-            </label>
-          </div>
-        </div>
-      </div>
+      <ContentManager
+        kind={table}
+        singular={section.singular}
+        plural={section.plural}
+        groupLabel={section.groupLabel}
+        search={search}
+        onSearch={(next) => void setSearch({ search: next, replace: true, resetScroll: false })}
+        onEdit={startEdit}
+        deleteNote={
+          table === "destinations"
+            ? (items) =>
+                items.some((i) => hasBuiltInDestination(i.path?.split("/").pop() ?? ""))
+                  ? "The website has a built-in page for one of these places, which would show again after deleting. Unpublish it to keep it hidden."
+                  : null
+            : undefined
+        }
+      />
 
-      {/* Card grid */}
-      {isLoading ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="border border-border bg-background overflow-hidden rounded-lg">
-              <Skeleton className="h-48 w-full" />
-              <div className="p-4 space-y-2">
-                <Skeleton className="h-5 w-2/3" />
-                <Skeleton className="h-4 w-1/2" />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="border border-border bg-background p-16 text-center text-foreground/60 rounded-lg">
-          No {label.toLowerCase()} match your filters.
-        </div>
-      ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((row: any) => {
-            const img = imageField ? row[imageField] : null;
-            const title = row.name ?? row.title ?? row.question ?? "Untitled";
-            const sub = subtitleFn(row);
-            const featured = (row.sort_order ?? 0) > 0;
-            const href = viewPath(row);
-            return (
-              <article
-                key={row.id}
-                className="group border border-border bg-background overflow-hidden flex flex-col transition-shadow hover:shadow-lg rounded-lg"
-              >
-                <div className="relative aspect-[16/10] bg-muted overflow-hidden">
-                  {img ? (
-                    <img
-                      src={img}
-                      alt={title}
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-foreground/30">
-                      <ImageIcon className="w-10 h-10" />
-                    </div>
-                  )}
-                  {featured && (
-                    <Badge className="absolute top-3 right-3 bg-primary text-primary-foreground hover:bg-primary border-0 shadow">
-                      <Star className="w-3 h-3 mr-1 fill-current" /> Featured
-                    </Badge>
-                  )}
-                  {!row.published && (
-                    <Badge variant="secondary" className="absolute top-3 left-3">
-                      Draft
-                    </Badge>
-                  )}
-                </div>
-                <div className="p-4 flex-1 flex flex-col">
-                  <h3 className="font-semibold text-lg leading-tight">{title}</h3>
-                  {sub && (
-                    <p className="text-sm text-foreground/60 mt-1 flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 opacity-60" /> {sub}
-                    </p>
-                  )}
-                  <div className="mt-4 pt-3 border-t border-border flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        if (table === "destinations") {
-                          navigate({ to: "/admin/destinations/$id", params: { id: row.id || row.slug } });
-                        } else {
-                          startEdit(row);
-                        }
-                      }}
-                    >
-                      <Pencil className="w-3.5 h-3.5 mr-1" /> Edit
-                    </Button>
-                    {href ? (
-                      <Button variant="outline" size="sm" asChild>
-                        <a href={href} target="_blank" rel="noreferrer">
-                          <Eye className="w-3.5 h-3.5 mr-1" /> View
-                        </a>
-                      </Button>
-                    ) : null}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="ml-auto text-destructive border-destructive/30 hover:bg-destructive/5 hover:text-destructive"
-                      onClick={() => setDeleteTarget(row)}
-                    >
-                      <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete
-                    </Button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Pagination */}
-      {total > PAGE_SIZE && (
-        <div className="flex items-center justify-between mt-6">
-          <p className="text-sm text-foreground/60">
-            Page {page} of {totalPages} · {total} total
-            {isFetching && <Loader2 className="w-3 h-3 inline ml-2 animate-spin" />}
-          </p>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(page - 1)}>
-              <ChevronLeft className="w-4 h-4" /> Prev
-            </Button>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
-              Next <ChevronRight className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Create / Edit dialog */}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-[1400px] w-[96vw] max-h-[92vh] overflow-y-auto">
+      <Dialog open={editing !== null} onOpenChange={(next) => !next && requestClose()}>
+        <DialogContent className="max-h-[92vh] w-[96vw] max-w-[1400px] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="font-semibold text-2xl">
-              {editing?.id ? `Edit ${singular}` : `New ${singular}`}
+            <DialogTitle>
+              {editing?.id ? `Edit ${section.singular}` : `New ${section.singular}`}
             </DialogTitle>
-            <DialogDescription>
-              {editing?.id
-                ? `Update the details for this ${singular.toLowerCase()}.`
-                : `Create a new ${singular.toLowerCase()} to showcase on your platform.`}
-            </DialogDescription>
+            <DialogDescription>Only published items show on your website.</DialogDescription>
           </DialogHeader>
 
           {editing && layout && (
             <form onSubmit={save} className="space-y-5 pt-2">
-              <div className="bg-muted/40 border border-border p-5 space-y-4 rounded-lg">
+              <div className="space-y-4 rounded-lg border bg-muted/40 p-5">
                 {layout.rows.map((row, ri) => (
                   <div key={ri} className={row.length > 1 ? "grid gap-4 sm:grid-cols-2" : ""}>
                     {row.map((f) => (
@@ -693,55 +434,62 @@ function ContentAdmin() {
                         key={f.name}
                         field={f}
                         value={editing[f.name]}
-                        onChange={(v) => setEditing({ ...editing, [f.name]: v })}
+                        onChange={(v) => setEditing((prev: any) => ({ ...prev, [f.name]: v }))}
                         autosaveKey={`cms:rt:${table}:${editing.id || "new"}:${f.name}`}
                       />
                     ))}
                   </div>
                 ))}
               </div>
-
               <DialogFooter className="gap-2">
-                <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                <Button type="button" variant="outline" onClick={requestClose}>
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  disabled={mUpsert.isPending}
-                >
-                  {mUpsert.isPending ? "Saving…" : editing?.id ? `Update ${singular}` : `Create ${singular}`}
+                <Button type="submit" disabled={mUpsert.isPending}>
+                  {mUpsert.isPending ? "Saving…" : "Save"}
                 </Button>
               </DialogFooter>
             </form>
           )}
         </DialogContent>
       </Dialog>
+      <DiscardDialog open={discarding} onKeep={() => setDiscarding(false)} onDiscard={close} />
+    </div>
+  );
+}
 
-      {/* Delete confirmation */}
-      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete {singular.toLowerCase()}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              You're about to permanently delete{" "}
-              <span className="font-medium text-foreground">
-                {deleteTarget?.name ?? deleteTarget?.title ?? deleteTarget?.question ?? "this item"}
-              </span>
-              . This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => deleteTarget && mDel.mutate(deleteTarget.id)}
-              disabled={mDel.isPending}
-            >
-              {mDel.isPending ? "Deleting…" : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+function DestinationField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string | null;
+  onChange: (value: string | null) => void;
+}) {
+  const list = useServerFn(adminListContent);
+  const { data } = useQuery({
+    queryKey: ["admin", "content", "destinations"],
+    queryFn: () => list({ data: { kind: "destinations" } }),
+  });
+  return (
+    <div>
+      <Label htmlFor="destination_id" className="mb-1.5 block">
+        {label}
+      </Label>
+      <Select value={value ?? "none"} onValueChange={(v) => onChange(v === "none" ? null : v)}>
+        <SelectTrigger id="destination_id">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="none">Not linked</SelectItem>
+          {(data ?? []).map((d) => (
+            <SelectItem key={d.id} value={d.id}>
+              {d.title}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -773,6 +521,31 @@ function FieldInput({
     ) : field.icon === "hash" ? (
       <span className="text-xs">#</span>
     ) : null;
+
+  if (field.type === "destination")
+    return <DestinationField label={field.label} value={value} onChange={onChange} />;
+
+  if (field.type === "select") {
+    return (
+      <div>
+        <Label htmlFor={field.name} className="mb-1.5 block">
+          {field.label}
+        </Label>
+        <Select value={value ? String(value) : ""} onValueChange={onChange}>
+          <SelectTrigger id={field.name} className="capitalize">
+            <SelectValue placeholder="Choose" />
+          </SelectTrigger>
+          <SelectContent>
+            {(field.options ?? []).map((option) => (
+              <SelectItem key={option} value={option} className="capitalize">
+                {option}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    );
+  }
 
   if (field.type === "image") {
     return <ImageField label={field.label} value={value ?? ""} onChange={onChange} />;
@@ -806,9 +579,12 @@ function FieldInput({
 
   return (
     <div>
-      <Label className="mb-1.5 block">{field.label}</Label>
+      <Label htmlFor={field.name} className="mb-1.5 block">
+        {field.label}
+      </Label>
       {field.type === "textarea" ? (
         <Textarea
+          id={field.name}
           rows={4}
           value={value ?? ""}
           placeholder={field.placeholder}
@@ -816,6 +592,7 @@ function FieldInput({
         />
       ) : field.type === "array" ? (
         <Textarea
+          id={field.name}
           rows={4}
           value={Array.isArray(value) ? (value as string[]).join("\n") : (value ?? "")}
           placeholder={field.placeholder ?? "One per line"}
@@ -823,10 +600,15 @@ function FieldInput({
         />
       ) : field.type === "number" ? (
         <div className="relative">
-          {iconEl && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40">{iconEl}</span>}
+          {iconEl && (
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40">
+              {iconEl}
+            </span>
+          )}
           <Input
+            id={field.name}
             type="number"
-            value={value ?? 0}
+            value={value ?? ""}
             placeholder={field.placeholder}
             onChange={(e) => onChange(e.target.value)}
             className={iconEl ? "pl-9" : ""}
@@ -834,8 +616,14 @@ function FieldInput({
         </div>
       ) : (
         <div className="relative">
-          {iconEl && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40">{iconEl}</span>}
+          {iconEl && (
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40">
+              {iconEl}
+            </span>
+          )}
           <Input
+            id={field.name}
+            required={REQUIRED.includes(field.name)}
             value={value ?? ""}
             placeholder={field.placeholder}
             onChange={(e) => onChange(e.target.value)}
@@ -847,6 +635,14 @@ function FieldInput({
   );
 }
 
-function ImageField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+function ImageField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
   return <ImageUploader label={label} value={value} onChange={onChange} />;
 }

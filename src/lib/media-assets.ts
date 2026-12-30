@@ -20,6 +20,5 @@ export const MEDIA_ASSETS = {
 } as const;
 
 export const ABSOLUTE_MEDIA_ASSETS = {
-  heroBaobab:
-    "https://thebaobabcollective.co.uk/api/public/media/cms/fallback-hero-baobab.webp",
+  heroBaobab: "https://thebaobabcollective.co.uk/api/public/media/cms/fallback-hero-baobab.webp",
 } as const;

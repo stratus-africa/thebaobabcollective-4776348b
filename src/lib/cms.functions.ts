@@ -100,6 +100,18 @@ export const getDestinations = createServerFn({ method: "GET" }).handler(async (
   return data ?? [];
 });
 
+/** Built-in destinations the administrator has unpublished, so they stay hidden. */
+export const getHiddenDestinations = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { hasBuiltInDestination } = await import("@/lib/destinations.data");
+  const { data, error } = await supabaseAdmin
+    .from("destinations")
+    .select("slug")
+    .eq("published", false);
+  if (error) throw new Error(error.message);
+  return data.map((d) => d.slug).filter(hasBuiltInDestination);
+});
+
 export const getTestimonials = createServerFn({ method: "GET" }).handler(async () => {
   const supabase = publicClient();
   const { data, error } = await supabase.from("testimonials").select("*").eq("published", true).order("sort_order");

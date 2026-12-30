@@ -1,3 +1,4 @@
+import { plainText } from "@/lib/plain-text";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/itineraries/$slug")({
   head: ({ loaderData }) => {
     const it = loaderData?.itinerary;
     const title = it ? `${it.name} — The Baobab Collective` : "Itinerary";
-    const desc = it?.description ?? "A curated safari itinerary";
+    const desc = plainText(it?.description) || "A curated safari itinerary";
     return {
       meta: [
         { title },
@@ -151,7 +152,7 @@ function ItineraryPage() {
               <div>
                 <p className="text-[11px] tracking-[0.3em] uppercase text-terracotta mb-4">Overview</p>
                 <p className="font-serif text-2xl md:text-3xl text-foreground leading-relaxed mb-6">
-                  {itinerary.description}
+                  {plainText(itinerary.description)}
                 </p>
               </div>
 
@@ -257,7 +258,7 @@ function ItineraryPage() {
             </p>
             <ShareButtons
               title={`${itinerary.name} — The Baobab Collective`}
-              description={itinerary.description?.slice(0, 140)}
+              description={plainText(itinerary.description).slice(0, 140)}
               label="Share this journey"
             />
           </div>

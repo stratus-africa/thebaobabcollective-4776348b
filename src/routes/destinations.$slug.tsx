@@ -21,7 +21,7 @@ import { Lightbox } from "@/components/site/Lightbox";
 import { TheBaobabPick } from "@/components/site/TheBaobabPick";
 import { DestinationCard } from "@/components/site/DestinationCard";
 import { SiteImage } from "@/components/site/SiteImage";
-import { getDestinationBySlug, getDestinations, getLodges } from "@/lib/cms.functions";
+import { getDestinationBySlug, getDestinations, getHiddenDestinations, getLodges } from "@/lib/cms.functions";
 import { getAdventuresPage } from "@/lib/adventures.functions";
 import { resolveImageSource } from "@/lib/image-resolution";
 import {
@@ -31,12 +31,25 @@ import {
   type DestinationMetadata,
 } from "@/lib/destinations.data";
 import { errorMessage } from "@/lib/route-error";
+import { FormattedText } from "@/components/site/FormattedText";
+import { PreviewNotice } from "@/components/site/PreviewNotice";
+import { parsePreviewSearch, previewRow } from "@/lib/content-preview.functions";
+import { adventureVisits, lodgeIsIn } from "@/lib/content-relations";
+import { plainText } from "@/lib/plain-text";
 
-const destQuery = (slug: string) =>
+const destQuery = (slug: string, preview?: string) =>
   queryOptions({
-    queryKey: ["destination", slug],
-    queryFn: () => getDestinationBySlug({ data: { slug } }),
+    queryKey: ["destination", slug, preview ?? ""],
+    queryFn: () =>
+      preview
+        ? previewRow("destinations", slug, preview)
+        : getDestinationBySlug({ data: { slug } }),
   });
+
+const hiddenQuery = queryOptions({
+  queryKey: ["destinations", "hidden"],
+  queryFn: () => getHiddenDestinations(),
+});
 
 const allDestQuery = queryOptions({
   queryKey: ["destinations"],
@@ -54,8 +67,15 @@ const lodgesQuery = queryOptions({
 });
 
 export const Route = createFileRoute("/destinations/$slug")({
-  loader: async ({ params, context }) => {
-    const d = await context.queryClient.ensureQueryData(destQuery(params.slug));
+  validateSearch: parsePreviewSearch,
+  loaderDeps: ({ search }) => ({ preview: search.preview }),
+  loader: async ({ params, context, deps }) => {
+    const [d, hidden] = await Promise.all([
+      context.queryClient.ensureQueryData(destQuery(params.slug, deps.preview)),
+      context.queryClient.ensureQueryData(hiddenQuery),
+    ]);
+    const builtIn = mergeDestinationsWithDefaults([], hidden).some((b) => b.slug === params.slug);
+    if (!d && !builtIn) throw notFound();
     await Promise.all([
       context.queryClient.ensureQueryData(allDestQuery),
       context.queryClient.ensureQueryData(adventuresQuery),
@@ -63,16 +83,19 @@ export const Route = createFileRoute("/destinations/$slug")({
     ]);
     return { destination: d };
   },
-  head: ({ loaderData, params }) => {
+  head: ({ loaderData, params, match }) => {
     const raw = loaderData?.destination;
     const enriched = raw
       ? enrichDestination(raw)
       : mergeDestinationsWithDefaults([]).find((d) => d.slug === params.slug);
 
-    const title = enriched
-      ? `${enriched.name}, ${enriched.region} — The Baobab Collective`
-      : "Destination — The Baobab Collective";
+    const title =
+      raw?.seo_title?.trim() ||
+      (enriched
+        ? `${enriched.name}, ${enriched.region} — The Baobab Collective`
+        : "Destination — The Baobab Collective");
     const desc =
+      raw?.seo_description?.trim() ||
       enriched?.shortDescription || "Discover this extraordinary destination in Kenya with The Baobab Collective.";
     const url = `https://thebaobabcollective.co.uk/destinations/${params.slug}`;
 
@@ -121,6 +144,7 @@ export const Route = createFileRoute("/destinations/$slug")({
       meta: [
         { title },
         { name: "description", content: desc },
+        ...(match.search.preview ? [{ name: "robots", content: "noindex" }] : []),
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "article" },
@@ -168,7 +192,9 @@ const ALL_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep
 
 function DestinationDetailPage() {
   const { slug } = Route.useParams();
-  const { data: rawDest } = useSuspenseQuery(destQuery(slug));
+  const { preview } = Route.useSearch();
+  const { data: rawDest } = useSuspenseQuery(destQuery(slug, preview));
+  const { data: hidden } = useSuspenseQuery(hiddenQuery);
   const { data: rawDestList } = useSuspenseQuery(allDestQuery);
   const { data: adventuresPage } = useSuspenseQuery(adventuresQuery);
   const { data: lodges } = useSuspenseQuery(lodgesQuery);
@@ -186,34 +212,19 @@ function DestinationDetailPage() {
   const heroImage = resolveImageSource(rawDest?.image, d?.fallbackImage) ?? null;
 
   const allDestinations = useMemo(() => {
-    return mergeDestinationsWithDefaults(rawDestList || []);
-  }, [rawDestList]);
+    return mergeDestinationsWithDefaults(rawDestList || [], hidden);
+  }, [rawDestList, hidden]);
 
   // Related Adventures (matching destination region or slug)
   const relatedAdventures = useMemo(() => {
     const list = adventuresPage?.signatures ?? [];
-    return list.filter((adv) => {
-      const advRegion = (adv.region || "").toLowerCase();
-      const destName = d.name.toLowerCase();
-      const destRegion = d.region.toLowerCase();
-      return (
-        advRegion.includes(destName) ||
-        destName.includes(advRegion) ||
-        advRegion.includes(destRegion) ||
-        adv.description.toLowerCase().includes(destName)
-      );
-    });
-  }, [adventuresPage, d]);
+    return list.filter((adv) => adventureVisits(adv, { ...d, id: rawDest?.id }));
+  }, [adventuresPage, d, rawDest]);
 
   // Related Lodges (matching destination or region)
   const relatedLodges = useMemo(() => {
-    return (lodges ?? []).filter((l) => {
-      const loc = (l.location || "").toLowerCase();
-      const destName = d.name.toLowerCase();
-      const destRegion = d.region.toLowerCase();
-      return loc.includes(destName) || loc.includes(destRegion);
-    });
-  }, [lodges, d]);
+    return (lodges ?? []).filter((l) => lodgeIsIn(l, { ...d, id: rawDest?.id }));
+  }, [lodges, d, rawDest]);
 
   // Suggested Combinations
   const relevantCombinations = useMemo(() => {
@@ -240,6 +251,7 @@ function DestinationDetailPage() {
   return (
     <div className="bg-background min-h-screen selection:bg-gold selection:text-gold-foreground">
       <Navbar />
+      <PreviewNotice show={Boolean(preview)} />
       <Breadcrumbs items={[{ label: "Destinations", to: "/destinations" }, { label: d.name }]} />
 
       <main id="main-content">
@@ -300,7 +312,7 @@ function DestinationDetailPage() {
                   {d.shortDescription}
                 </h2>
                 <div className="prose prose-lg text-foreground/80 leading-relaxed font-sans space-y-4">
-                  <p>{d.fullDescriptionFallback}</p>
+                  <FormattedText value={d.fullDescriptionFallback} />
                 </div>
               </div>
 
@@ -574,7 +586,7 @@ function DestinationDetailPage() {
                             {lodge.name}
                           </Link>
                         </h3>
-                        <p className="text-foreground/75 text-xs sm:text-sm line-clamp-3 mb-4">{lodge.description}</p>
+                        <p className="text-foreground/75 text-xs sm:text-sm line-clamp-3 mb-4">{plainText(lodge.description)}</p>
                       </div>
                       <div className="pt-4 border-t border-border flex items-center justify-between">
                         <Link

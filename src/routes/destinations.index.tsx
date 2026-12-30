@@ -15,7 +15,7 @@ import { DestinationCombinations } from "@/components/site/DestinationCombinatio
 import { DestinationJourneysSection } from "@/components/site/DestinationJourneysSection";
 import { DestinationStaySection } from "@/components/site/DestinationStaySection";
 import { DestinationMatcherSection } from "@/components/site/DestinationMatcherSection";
-import { getDestinations, getLodges } from "@/lib/cms.functions";
+import { getDestinations, getHiddenDestinations, getLodges } from "@/lib/cms.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getPageContent, savePageContent } from "@/lib/page-content.functions";
@@ -42,6 +42,11 @@ const adventuresQuery = queryOptions({
 const lodgesQuery = queryOptions({
   queryKey: ["lodges"],
   queryFn: () => getLodges(),
+});
+
+const hiddenQuery = queryOptions({
+  queryKey: ["destinations", "hidden"],
+  queryFn: () => getHiddenDestinations(),
 });
 
 export const Route = createFileRoute("/destinations/")({
@@ -152,6 +157,7 @@ export const Route = createFileRoute("/destinations/")({
 
 function DestinationsDiscoveryPage() {
   const { data: rawDestinations } = useSuspenseQuery(destinationsQuery);
+  const { data: hiddenDestinations } = useSuspenseQuery(hiddenQuery);
   const { data: adventuresPage } = useSuspenseQuery(adventuresQuery);
   const { data: lodges } = useSuspenseQuery(lodgesQuery);
   const queryClient = useQueryClient();
@@ -182,8 +188,8 @@ function DestinationsDiscoveryPage() {
 
   // Merge database records with baseline Kenya data
   const allDestinations = useMemo(() => {
-    return mergeDestinationsWithDefaults(rawDestinations || []);
-  }, [rawDestinations]);
+    return mergeDestinationsWithDefaults(rawDestinations || [], hiddenDestinations);
+  }, [rawDestinations, hiddenDestinations]);
 
   // Filtering state
   const [selectedCategory, setSelectedCategory] = useState<string>("All");

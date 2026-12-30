@@ -17,7 +17,6 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as HomeRouteImport } from './routes/home'
-import { Route as JournalRouteImport } from './routes/journal'
 import { Route as PlanWithAiRouteImport } from './routes/plan-with-ai'
 import { Route as PrivateTravelRouteImport } from './routes/private-travel'
 import { Route as TestimonialsRouteImport } from './routes/testimonials'
@@ -29,6 +28,7 @@ import { Route as BookingSuccessRouteImport } from './routes/booking.success'
 import { Route as DestinationsIndexRouteImport } from './routes/destinations.index'
 import { Route as DestinationsSlugRouteImport } from './routes/destinations.$slug'
 import { Route as ItinerariesSlugRouteImport } from './routes/itineraries.$slug'
+import { Route as JournalIndexRouteImport } from './routes/journal.index'
 import { Route as JournalSlugRouteImport } from './routes/journal.$slug'
 import { Route as LodgesIndexRouteImport } from './routes/lodges.index'
 import { Route as LodgesSlugRouteImport } from './routes/lodges.$slug'
@@ -93,11 +93,6 @@ const HomeRoute = HomeRouteImport.update({
   path: '/home',
   getParentRoute: () => rootRouteImport,
 } as any)
-const JournalRoute = JournalRouteImport.update({
-  id: '/journal',
-  path: '/journal',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PlanWithAiRoute = PlanWithAiRouteImport.update({
   id: '/plan-with-ai',
   path: '/plan-with-ai',
@@ -153,10 +148,15 @@ const ItinerariesSlugRoute = ItinerariesSlugRouteImport.update({
   path: '/itineraries/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JournalIndexRoute = JournalIndexRouteImport.update({
+  id: '/journal/',
+  path: '/journal/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JournalSlugRoute = JournalSlugRouteImport.update({
-  id: '/$slug',
-  path: '/$slug',
-  getParentRoute: () => JournalRoute,
+  id: '/journal/$slug',
+  path: '/journal/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LodgesIndexRoute = LodgesIndexRouteImport.update({
   id: '/lodges/',
@@ -296,7 +296,6 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/faq': typeof FaqRoute
   '/home': typeof HomeRoute
-  '/journal': typeof JournalRouteWithChildren
   '/plan-with-ai': typeof PlanWithAiRoute
   '/private-travel': typeof PrivateTravelRoute
   '/testimonials': typeof TestimonialsRoute
@@ -310,6 +309,7 @@ export interface FileRoutesByFullPath {
   '/lodges/$slug': typeof LodgesSlugRoute
   '/adventures/': typeof AdventuresIndexRoute
   '/destinations/': typeof DestinationsIndexRoute
+  '/journal/': typeof JournalIndexRoute
   '/lodges/': typeof LodgesIndexRoute
   '/admin/enquiries': typeof AuthenticatedAdminEnquiriesRoute
   '/admin/journal': typeof AuthenticatedAdminJournalRoute
@@ -340,7 +340,6 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/faq': typeof FaqRoute
   '/home': typeof HomeRoute
-  '/journal': typeof JournalRouteWithChildren
   '/plan-with-ai': typeof PlanWithAiRoute
   '/private-travel': typeof PrivateTravelRoute
   '/testimonials': typeof TestimonialsRoute
@@ -353,6 +352,7 @@ export interface FileRoutesByTo {
   '/lodges/$slug': typeof LodgesSlugRoute
   '/adventures': typeof AdventuresIndexRoute
   '/destinations': typeof DestinationsIndexRoute
+  '/journal': typeof JournalIndexRoute
   '/lodges': typeof LodgesIndexRoute
   '/admin/enquiries': typeof AuthenticatedAdminEnquiriesRoute
   '/admin/journal': typeof AuthenticatedAdminJournalRoute
@@ -386,7 +386,6 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/faq': typeof FaqRoute
   '/home': typeof HomeRoute
-  '/journal': typeof JournalRouteWithChildren
   '/plan-with-ai': typeof PlanWithAiRoute
   '/private-travel': typeof PrivateTravelRoute
   '/testimonials': typeof TestimonialsRoute
@@ -400,6 +399,7 @@ export interface FileRoutesById {
   '/lodges/$slug': typeof LodgesSlugRoute
   '/adventures/': typeof AdventuresIndexRoute
   '/destinations/': typeof DestinationsIndexRoute
+  '/journal/': typeof JournalIndexRoute
   '/lodges/': typeof LodgesIndexRoute
   '/_authenticated/admin/enquiries': typeof AuthenticatedAdminEnquiriesRoute
   '/_authenticated/admin/journal': typeof AuthenticatedAdminJournalRoute
@@ -433,7 +433,6 @@ export interface FileRouteTypes {
     | '/contact'
     | '/faq'
     | '/home'
-    | '/journal'
     | '/plan-with-ai'
     | '/private-travel'
     | '/testimonials'
@@ -447,6 +446,7 @@ export interface FileRouteTypes {
     | '/lodges/$slug'
     | '/adventures/'
     | '/destinations/'
+    | '/journal/'
     | '/lodges/'
     | '/admin/enquiries'
     | '/admin/journal'
@@ -477,7 +477,6 @@ export interface FileRouteTypes {
     | '/contact'
     | '/faq'
     | '/home'
-    | '/journal'
     | '/plan-with-ai'
     | '/private-travel'
     | '/testimonials'
@@ -490,6 +489,7 @@ export interface FileRouteTypes {
     | '/lodges/$slug'
     | '/adventures'
     | '/destinations'
+    | '/journal'
     | '/lodges'
     | '/admin/enquiries'
     | '/admin/journal'
@@ -522,7 +522,6 @@ export interface FileRouteTypes {
     | '/contact'
     | '/faq'
     | '/home'
-    | '/journal'
     | '/plan-with-ai'
     | '/private-travel'
     | '/testimonials'
@@ -536,6 +535,7 @@ export interface FileRouteTypes {
     | '/lodges/$slug'
     | '/adventures/'
     | '/destinations/'
+    | '/journal/'
     | '/lodges/'
     | '/_authenticated/admin/enquiries'
     | '/_authenticated/admin/journal'
@@ -569,7 +569,6 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   FaqRoute: typeof FaqRoute
   HomeRoute: typeof HomeRoute
-  JournalRoute: typeof JournalRouteWithChildren
   PlanWithAiRoute: typeof PlanWithAiRoute
   PrivateTravelRoute: typeof PrivateTravelRoute
   TestimonialsRoute: typeof TestimonialsRoute
@@ -577,8 +576,10 @@ export interface RootRouteChildren {
   BookingSuccessRoute: typeof BookingSuccessRoute
   DestinationsSlugRoute: typeof DestinationsSlugRoute
   ItinerariesSlugRoute: typeof ItinerariesSlugRoute
+  JournalSlugRoute: typeof JournalSlugRoute
   LodgesSlugRoute: typeof LodgesSlugRoute
   DestinationsIndexRoute: typeof DestinationsIndexRoute
+  JournalIndexRoute: typeof JournalIndexRoute
   LodgesIndexRoute: typeof LodgesIndexRoute
   LovableEmailEventsRoute: typeof LovableEmailEventsRoute
   ApiPublicMediaSplatRoute: typeof ApiPublicMediaSplatRoute
@@ -644,13 +645,6 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof HomeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/journal': {
-      id: '/journal'
-      path: '/journal'
-      fullPath: '/journal'
-      preLoaderRoute: typeof JournalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plan-with-ai': {
@@ -730,12 +724,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ItinerariesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/journal/': {
+      id: '/journal/'
+      path: '/journal'
+      fullPath: '/journal/'
+      preLoaderRoute: typeof JournalIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/journal/$slug': {
       id: '/journal/$slug'
-      path: '/$slug'
+      path: '/journal/$slug'
       fullPath: '/journal/$slug'
       preLoaderRoute: typeof JournalSlugRouteImport
-      parentRoute: typeof JournalRoute
+      parentRoute: typeof rootRouteImport
     }
     '/lodges/': {
       id: '/lodges/'
@@ -973,17 +974,6 @@ const AdventuresRouteWithChildren = AdventuresRoute._addFileChildren(
   AdventuresRouteChildren,
 )
 
-interface JournalRouteChildren {
-  JournalSlugRoute: typeof JournalSlugRoute
-}
-
-const JournalRouteChildren: JournalRouteChildren = {
-  JournalSlugRoute: JournalSlugRoute,
-}
-
-const JournalRouteWithChildren =
-  JournalRoute._addFileChildren(JournalRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -993,7 +983,6 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   FaqRoute: FaqRoute,
   HomeRoute: HomeRoute,
-  JournalRoute: JournalRouteWithChildren,
   PlanWithAiRoute: PlanWithAiRoute,
   PrivateTravelRoute: PrivateTravelRoute,
   TestimonialsRoute: TestimonialsRoute,
@@ -1001,8 +990,10 @@ const rootRouteChildren: RootRouteChildren = {
   BookingSuccessRoute: BookingSuccessRoute,
   DestinationsSlugRoute: DestinationsSlugRoute,
   ItinerariesSlugRoute: ItinerariesSlugRoute,
+  JournalSlugRoute: JournalSlugRoute,
   LodgesSlugRoute: LodgesSlugRoute,
   DestinationsIndexRoute: DestinationsIndexRoute,
+  JournalIndexRoute: JournalIndexRoute,
   LodgesIndexRoute: LodgesIndexRoute,
   LovableEmailEventsRoute: LovableEmailEventsRoute,
   ApiPublicMediaSplatRoute: ApiPublicMediaSplatRoute,

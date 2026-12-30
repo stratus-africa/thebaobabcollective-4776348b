@@ -46,6 +46,10 @@ export type AdventuresSignature = {
   itinerary?: { day: string; title: string; description: string }[];
   relatedAdventures?: string[];
   relatedDestinations?: string[];
+  gallery?: string[];
+  priceFrom?: number | null;
+  seoTitle?: string;
+  seoDescription?: string;
 };
 
 export type AdventuresPage = {
@@ -123,6 +127,10 @@ export function normalizeAdventureSignatures(
       itinerary: Array.isArray(item.itinerary) ? item.itinerary : [],
       relatedAdventures: Array.isArray(item.relatedAdventures) ? item.relatedAdventures : [],
       relatedDestinations: Array.isArray(item.relatedDestinations) ? item.relatedDestinations : [],
+      gallery: Array.isArray(item.gallery) ? item.gallery : [],
+      priceFrom: typeof item.priceFrom === "number" && item.priceFrom > 0 ? item.priceFrom : null,
+      seoTitle: item.seoTitle ?? "",
+      seoDescription: item.seoDescription ?? "",
     };
   });
 }
@@ -145,13 +153,9 @@ export const adventuresDefaults: AdventuresPage = {
   signatures: [],
 };
 
-export function getAdventureEditorDraft(page: AdventuresPage, slug: string): AdventuresSignature {
-  const safeSlug = slug && slug !== "new" ? slug : "new";
-  const match = page.signatures.find((item) => item.slug === safeSlug);
-  if (match) return { ...match };
-
+export function blankAdventure(): AdventuresSignature {
   return {
-    slug: safeSlug,
+    slug: "",
     name: "",
     region: "",
     terrain: "",
@@ -179,6 +183,7 @@ export function getAdventureEditorDraft(page: AdventuresPage, slug: string): Adv
   };
 }
 
+/** What visitors see: drafts and archived adventures are left out. */
 export const getAdventuresPage = createServerFn({ method: "GET" }).handler(async (): Promise<AdventuresPage> => {
   const { createClient } = await import("@supabase/supabase-js");
   const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
@@ -194,9 +199,54 @@ export const getAdventuresPage = createServerFn({ method: "GET" }).handler(async
     id: (data as any).id,
     hero: { ...adventuresDefaults.hero, ...((data as any).hero ?? {}) },
     cta: { ...adventuresDefaults.cta, ...((data as any).cta ?? {}) },
-    signatures: normalizeAdventureSignatures(((data as any).signatures ?? []) as AdventuresSignature[]),
+    signatures: normalizeAdventureSignatures(
+      ((data as any).signatures ?? []) as AdventuresSignature[],
+    ).filter((a) => a.status === "published"),
   };
   return page;
+});
+
+export const AdventureSchema = z.object({
+  slug: z.string(),
+  name: z.string().default(""),
+  region: z.string(),
+  terrain: z.string(),
+  nights: z.string(),
+  difficulty: z.string(),
+  image: z.string(),
+  imageAlt: z.string().optional().default(""),
+  focalX: z.number().optional(),
+  focalY: z.number().optional(),
+  description: z.string(),
+  shortDescription: z.string().optional().default(""),
+  highlights: z.array(z.string()),
+  included: z.array(z.string()).default([]),
+  notIncluded: z.array(z.string()).default([]),
+  experienceTypes: z.array(z.string()).optional().default([]),
+  travelStyles: z.array(z.string()).optional().default([]),
+  bestFor: z.array(z.string()).optional().default([]),
+  featured: z.boolean().optional().default(false),
+  status: z.enum(["published", "draft", "archived"]).optional().default("published"),
+  updatedAt: z.string().optional(),
+  bestMonths: z.array(z.string()).optional().default([]),
+  destinations: z.array(z.string()).optional().default([]),
+  lodges: z.array(z.string()).optional().default([]),
+  itinerary: z
+    .array(
+      z.object({
+        day: z.string(),
+        title: z.string(),
+        description: z.string(),
+      }),
+    )
+    .optional()
+    .default([]),
+  relatedAdventures: z.array(z.string()).optional().default([]),
+  relatedDestinations: z.array(z.string()).optional().default([]),
+  gallery: z.array(z.string()).optional().default([]),
+  priceFrom: z.number().int().min(0).max(1_000_000).nullable().optional().default(null),
+  seoTitle: z.string().trim().max(200).optional().default(""),
+  seoDescription: z.string().trim().max(500).optional().default(""),
 });
 
 const SavePayload = z.object({
@@ -216,60 +266,12 @@ const SavePayload = z.object({
     body: z.string(),
     buttonLabel: z.string(),
   }),
-  signatures: z.array(
-    z.object({
-      slug: z.string().min(1),
-      name: z.string().default(""),
-      region: z.string(),
-      terrain: z.string(),
-      nights: z.string(),
-      difficulty: z.string(),
-      image: z.string(),
-      imageAlt: z.string().optional().default(""),
-      focalX: z.number().optional(),
-      focalY: z.number().optional(),
-      description: z.string(),
-      shortDescription: z.string().optional().default(""),
-      highlights: z.array(z.string()),
-      included: z.array(z.string()).default([]),
-      notIncluded: z.array(z.string()).default([]),
-      experienceTypes: z.array(z.string()).optional().default([]),
-      travelStyles: z.array(z.string()).optional().default([]),
-      bestFor: z.array(z.string()).optional().default([]),
-      featured: z.boolean().optional().default(false),
-      status: z.enum(["published", "draft", "archived"]).optional().default("published"),
-      updatedAt: z.string().optional(),
-      bestMonths: z.array(z.string()).optional().default([]),
-      destinations: z.array(z.string()).optional().default([]),
-      lodges: z.array(z.string()).optional().default([]),
-      itinerary: z
-        .array(
-          z.object({
-            day: z.string(),
-            title: z.string(),
-            description: z.string(),
-          }),
-        )
-        .optional()
-        .default([]),
-      relatedAdventures: z.array(z.string()).optional().default([]),
-      relatedDestinations: z.array(z.string()).optional().default([]),
-    }),
-  ),
 });
 
-const normalizeSaveInput = (d: unknown) => {
-  if (!d || typeof d !== "object") return SavePayload.parse(d);
-  const value = d as any;
-  return SavePayload.parse({
-    ...value,
-    signatures: normalizeAdventureSignatures(Array.isArray(value.signatures) ? value.signatures : []),
-  });
-};
-
+/** Saves the page's hero and closing section. Adventures are saved one at a time elsewhere. */
 export const saveAdventuresPage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => normalizeSaveInput(d))
+  .validator((d: unknown) => SavePayload.parse(d))
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
@@ -277,21 +279,17 @@ export const saveAdventuresPage = createServerFn({ method: "POST" })
     });
     if (!isAdmin) throw new Error("Forbidden");
 
-    const cleaned = {
-      ...data,
-      signatures: normalizeAdventureSignatures(data.signatures),
-    };
-
     const database = process.env.SUPABASE_SERVICE_ROLE_KEY
       ? (await import("@/integrations/supabase/client.server")).supabaseAdmin
       : context.supabase;
-    const { data: existing } = await database
+    const { data: existing, error: readError } = await database
       .from("adventures_page_blocks" as any)
       .select("id")
       .limit(1)
       .maybeSingle();
+    if (readError) throw new Error("Page settings could not be saved.");
     const payload = {
-      ...cleaned,
+      ...data,
       updated_by: context.userId,
       singleton: true,
     } as any;

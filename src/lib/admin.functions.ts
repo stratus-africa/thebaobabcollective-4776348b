@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { deleteCmsMedia, listCmsMedia, uploadCmsMedia } from "@/lib/media-storage";
+import { listCmsMedia, uploadCmsMedia } from "@/lib/media-storage";
 import { z } from "zod";
 
 type Ctx = { supabase: any; userId: string };
@@ -22,52 +22,12 @@ const TABLES = [
   "testimonials",
   "faqs",
 ] as const;
-type TableName = (typeof TABLES)[number];
 
-const ListSchema = z.object({
-  table: z.enum(TABLES),
-  page: z.number().int().min(1).default(1),
-  pageSize: z.number().int().min(1).max(100).default(12),
-  orderBy: z.string().default("sort_order"),
-  orderDir: z.enum(["asc", "desc"]).default("asc"),
-});
 const UpsertSchema = z.object({
   table: z.enum(TABLES),
   row: z.record(z.string(), z.any()),
 });
 const DeleteSchema = z.object({ table: z.enum(TABLES), id: z.string().uuid() });
-
-// Allow-list of sortable columns per table to prevent injection via orderBy
-const SORTABLE: Record<TableName, string[]> = {
-  journey_categories: ["sort_order", "title", "slug", "created_at", "updated_at"],
-  itineraries: ["sort_order", "name", "price_from_usd", "created_at", "updated_at"],
-  journal_articles: ["sort_order", "title", "published_at", "created_at", "updated_at"],
-  lodges: ["sort_order", "name", "price_from_usd", "created_at", "updated_at"],
-  destinations: ["sort_order", "name", "country", "region", "created_at", "updated_at"],
-  testimonials: ["sort_order", "name", "rating", "created_at", "updated_at"],
-  faqs: ["sort_order", "category", "created_at", "updated_at"],
-};
-
-export const adminList = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => ListSchema.parse(d))
-  .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const orderCol = SORTABLE[data.table].includes(data.orderBy) ? data.orderBy : "sort_order";
-    const from = (data.page - 1) * data.pageSize;
-    const to = from + data.pageSize - 1;
-    const {
-      data: rows,
-      error,
-      count,
-    } = await context.supabase
-      .from(data.table)
-      .select("*", { count: "exact" })
-      .order(orderCol, { ascending: data.orderDir === "asc", nullsFirst: false })
-      .range(from, to);
-    if (error) throw new Error(error.message);
-    return { rows: rows ?? [], count: count ?? 0 };
-  });
 
 const UploadImageSchema = z.object({
   filename: z.string().min(1),
@@ -89,33 +49,6 @@ export const adminUploadImage = createServerFn({ method: "POST" })
 
     const result = await uploadCmsMedia(context.supabase, data.filename, bytes, data.contentType);
     return result;
-  });
-
-// Delete a previously-uploaded media file so the storage stays in sync with
-// the CMS. Accepts either the stored proxy URL (`/api/public/media/<path>`)
-// or the raw bucket path (`cms/<name>` or `<name>` for legacy journal uploads).
-const DeleteMediaSchema = z
-  .object({
-    url: z.string().min(1).optional(),
-    path: z.string().min(1).optional(),
-  })
-  .refine((d) => Boolean(d.url || d.path), { message: "url or path required" });
-
-export const adminDeleteMedia = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => DeleteMediaSchema.parse(d))
-  .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    let mediaPath = data.path ?? "";
-    if (!mediaPath && data.url) {
-      const m = data.url.match(/\/api\/public\/media\/(.+)$/);
-      if (m) mediaPath = m[1];
-    }
-
-    if (!mediaPath) return { ok: false as const };
-
-    const ok = await deleteCmsMedia(context.supabase, mediaPath);
-    return { ok };
   });
 
 // List previously-uploaded media so the admin can reuse images without
@@ -200,7 +133,7 @@ export const adminGet = createServerFn({ method: "POST" })
     if (isUuid) {
       query = query.eq("id", data.id);
     } else {
-      query = query.or(`id.eq.${data.id},slug.eq.${data.id}`);
+      query = query.eq("slug" as never, data.id);
     }
     const { data: row, error } = await query.maybeSingle();
     if (error) throw new Error(error.message);

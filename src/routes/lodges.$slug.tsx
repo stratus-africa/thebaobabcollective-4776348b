@@ -12,11 +12,16 @@ import { SiteImage } from "@/components/site/SiteImage";
 import { getLodgeBySlug, getLodges } from "@/lib/cms.functions";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { errorMessage } from "@/lib/route-error";
+import { FormattedText } from "@/components/site/FormattedText";
+import { PreviewNotice } from "@/components/site/PreviewNotice";
+import { parsePreviewSearch, previewRow } from "@/lib/content-preview.functions";
+import { plainText } from "@/lib/plain-text";
 
-const lodgeQuery = (slug: string) =>
+const lodgeQuery = (slug: string, preview?: string) =>
   queryOptions({
-    queryKey: ["lodge", slug],
-    queryFn: () => getLodgeBySlug({ data: { slug } }),
+    queryKey: ["lodge", slug, preview ?? ""],
+    queryFn: () =>
+      preview ? previewRow("lodges", slug, preview) : getLodgeBySlug({ data: { slug } }),
   });
 
 const allLodgesQuery = queryOptions({
@@ -25,21 +30,27 @@ const allLodgesQuery = queryOptions({
 });
 
 export const Route = createFileRoute("/lodges/$slug")({
-  loader: async ({ params, context }) => {
-    const l = await context.queryClient.ensureQueryData(lodgeQuery(params.slug));
+  validateSearch: parsePreviewSearch,
+  loaderDeps: ({ search }) => ({ preview: search.preview }),
+  loader: async ({ params, context, deps }) => {
+    const l = await context.queryClient.ensureQueryData(lodgeQuery(params.slug, deps.preview));
     if (!l) throw notFound();
     await context.queryClient.ensureQueryData(allLodgesQuery);
     return { lodge: l };
   },
-  head: ({ loaderData, params }) => {
+  head: ({ loaderData, params, match }) => {
     const l = loaderData?.lodge;
-    const title = l ? `${l.name}, ${l.location} — The Baobab Collective` : "Lodge";
-    const desc = l?.description?.slice(0, 160) ?? "A handpicked safari lodge.";
+    const title =
+      l?.seo_title?.trim() || (l ? `${l.name}, ${l.location} — The Baobab Collective` : "Lodge");
+    const desc = l?.seo_description?.trim() ||
+      plainText(l?.description).slice(0, 160) ||
+      "A handpicked safari lodge.";
     const url = `https://thebaobabcollective.co.uk/lodges/${params.slug}`;
     return {
       meta: [
         { title },
         { name: "description", content: desc },
+        ...(match.search.preview ? [{ name: "robots", content: "noindex" }] : []),
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "article" },
@@ -78,7 +89,8 @@ export const Route = createFileRoute("/lodges/$slug")({
 
 function LodgePage() {
   const { slug } = Route.useParams();
-  const { data: l } = useSuspenseQuery(lodgeQuery(slug));
+  const { preview } = Route.useSearch();
+  const { data: l } = useSuspenseQuery(lodgeQuery(slug, preview));
   const { data: all } = useSuspenseQuery(allLodgesQuery);
   const { formatPrice } = useSiteSettings();
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -95,6 +107,7 @@ function LodgePage() {
   return (
     <div className="bg-background min-h-screen">
       <Navbar />
+      <PreviewNotice show={Boolean(preview)} />
       <main>
         {/* Hero — matches Adventure detail: 70vh, single gradient, breadcrumb below */}
         <section className="relative h-[70vh] min-h-[480px] flex items-end">
@@ -135,9 +148,10 @@ function LodgePage() {
             <div className="lg:col-span-2 space-y-10">
               <div>
                 <p className="text-[11px] tracking-[0.3em] uppercase text-terracotta mb-4">About this lodge</p>
-                <p className="font-serif text-2xl md:text-3xl text-foreground leading-relaxed whitespace-pre-line">
-                  {l.description}
-                </p>
+                <FormattedText
+                  value={l.description}
+                  className="font-serif text-2xl md:text-3xl text-foreground leading-relaxed whitespace-pre-line"
+                />
               </div>
 
               {l.amenities?.length ? (
@@ -233,7 +247,7 @@ function LodgePage() {
             <ShareButtons
               title={`${l.name}, ${l.location} — The Baobab Collective`}
               url={url}
-              description={l.description?.slice(0, 140)}
+              description={plainText(l.description).slice(0, 140)}
               label="Share this lodge"
             />
           </div>

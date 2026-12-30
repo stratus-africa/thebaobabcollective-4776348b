@@ -561,10 +561,17 @@ export function enrichDestination(dbDest: any): DestinationMetadata {
   };
 }
 
+/** Places the website can show without a saved record. */
+export const hasBuiltInDestination = (slug: string) =>
+  KENYA_DESTINATIONS_DATA.some((d) => d.slug === slug);
+
 /**
  * Helper to match database records and fallback metadata into a complete list
  */
-export function mergeDestinationsWithDefaults(dbList: any[]): DestinationMetadata[] {
+export function mergeDestinationsWithDefaults(
+  dbList: any[],
+  hiddenSlugs: string[] = [],
+): DestinationMetadata[] {
   const seenSlugs = new Set<string>();
   const merged: DestinationMetadata[] = [];
 
@@ -577,7 +584,7 @@ export function mergeDestinationsWithDefaults(dbList: any[]): DestinationMetadat
 
   // 2. If database does not yet contain all Kenya discovery destinations, append curated defaults so the visitor discovers full Kenya
   for (const def of KENYA_DESTINATIONS_DATA) {
-    if (!seenSlugs.has(def.slug)) {
+    if (!seenSlugs.has(def.slug) && !hiddenSlugs.includes(def.slug)) {
       merged.push(def);
       seenSlugs.add(def.slug);
     }
