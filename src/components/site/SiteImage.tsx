@@ -1,4 +1,4 @@
-import { useEffect, useState, type ImgHTMLAttributes } from "react";
+import { useState, type ImgHTMLAttributes } from "react";
 
 type SiteImageProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "src"> & {
   /** CMS/source image. */
@@ -25,16 +25,15 @@ const isCmsMedia = (src: string) => src.startsWith("/api/public/media/");
 /**
  * Module-level caches shared by every SiteImage instance.
  *
- * `failedSources` means a URL that 404s once (an image deleted from the media
- * library, say) instantly renders its fallback everywhere else on the page
- * instead of each card re-requesting the same broken file.
+ * Cache only deterministic srcSets, not failures: a temporary network failure
+ * must not permanently hide a valid image across visitors or page reloads.
  */
-const failedSources = new Set<string>();
 const resolvedSources = new Map<string, string>();
 
 function withWidth(src: string, width: number) {
-  const sep = src.includes("?") ? "&" : "?";
-  return `${src}${sep}w=${width}`;
+  const url = new URL(src, "https://media.invalid");
+  url.searchParams.set("w", String(width));
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 /**
@@ -48,6 +47,7 @@ function buildMediaSrcSet(src: string, widths: number[]): string | undefined {
   const cached = resolvedSources.get(key);
   if (cached) return cached;
   const value = widths.map((w) => `${withWidth(src, w)} ${w}w`).join(", ");
+  if (resolvedSources.size >= 200) resolvedSources.clear();
   resolvedSources.set(key, value);
   return value;
 }
@@ -61,22 +61,22 @@ export function SiteImage({
   srcSet,
   sizes,
   decoding = "async",
+  loading = "lazy",
+  fetchPriority,
   onError,
   ...props
 }: SiteImageProps) {
   const source = normalize(src);
   const safeFallback = normalize(fallback);
-  const [, forceRender] = useState(0);
-
-  useEffect(() => {
-    if (source && failedSources.has(source)) forceRender((n) => n + 1);
-  }, [source]);
+  const [failure, setFailure] = useState<{ source: string | null; fallback: string | null; urls: string[] }>({ source, fallback: safeFallback, urls: [] });
+  // Reset per image selection, including when the fallback changes.
+  const failed = failure.source === source && failure.fallback === safeFallback ? failure.urls : [];
 
   // Never paint a static fallback while a CMS source is still loading.
   const displaySrc =
-    source && !failedSources.has(source)
+    source && !failed.includes(source)
       ? source
-      : sourceReady
+      : sourceReady && safeFallback && !failed.includes(safeFallback)
         ? safeFallback
         : null;
 
@@ -105,11 +105,10 @@ export function SiteImage({
       srcSet={computedSrcSet}
       sizes={computedSrcSet ? (sizes ?? "100vw") : sizes}
       decoding={decoding}
+      loading={fetchPriority === "high" ? "eager" : loading}
+      fetchPriority={fetchPriority}
       onError={(event) => {
-        if (source && displaySrc === source) {
-          failedSources.add(source);
-          forceRender((n) => n + 1);
-        }
+        setFailure({ source, fallback: safeFallback, urls: [...failed, displaySrc] });
         onError?.(event);
       }}
     />

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { adminUploadImage, adminDeleteMedia } from "@/lib/admin.functions";
+import { adminUploadImage } from "@/lib/admin.functions";
 import { MediaLibraryPicker, MEDIA_LIBRARY_QUERY_KEY } from "@/components/admin/MediaLibraryPicker";
 
 type UploadFn = (args: {
@@ -90,7 +90,6 @@ export function ImageUploader({
 
 }: ImageUploaderProps) {
   const defaultUpload = useServerFn(adminUploadImage) as unknown as UploadFn;
-  const deleteMedia = useServerFn(adminDeleteMedia);
   const queryClient = useQueryClient();
   const upload = uploadFn ?? defaultUpload;
 
@@ -122,16 +121,6 @@ export function ImageUploader({
     const url = URL.createObjectURL(file);
     objectUrlRef.current = url;
     setPreview(url);
-  }
-
-  async function deletePrevious(url: string | undefined) {
-    if (!url) return;
-    if (!/\/api\/public\/media\//.test(url)) return;
-    try {
-      await deleteMedia({ data: { url } });
-    } catch {
-      // swallow — user-visible state (value) already changed
-    }
   }
 
   async function handleFile(file: File | undefined | null) {
@@ -180,7 +169,6 @@ export function ImageUploader({
       setProgress((p) => Math.max(p, Math.min(90, 25 + simulated * 0.65)));
     }, 200);
 
-    const previousUrl = value;
     try {
       const payload = await readAsBase64(file, (pct) => setProgress(Math.round(pct * 0.25)));
       const res = await upload({ data: payload });
@@ -190,8 +178,7 @@ export function ImageUploader({
       toast.success("Image uploaded");
       // Refresh media-library cache so new uploads appear in the picker.
       queryClient.invalidateQueries({ queryKey: MEDIA_LIBRARY_QUERY_KEY });
-      // Fire-and-forget cleanup of the previous file in storage.
-      void deletePrevious(previousUrl && previousUrl !== res.url ? previousUrl : undefined);
+      // Keep existing library files: other pages may still reference them.
     } catch (e: unknown) {
       window.clearInterval(ticker);
       const msg = e instanceof Error ? e.message : "Upload failed";
@@ -205,12 +192,10 @@ export function ImageUploader({
   }
 
   async function handleRemove() {
-    const prev = value;
     onChange("");
     setLocalPreview(null);
     setMeta(null);
     setError(null);
-    await deletePrevious(prev);
   }
 
   const displayed = preview ?? value;
