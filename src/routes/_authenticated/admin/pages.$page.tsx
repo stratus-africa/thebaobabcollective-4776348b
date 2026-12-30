@@ -12,7 +12,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getPageDraft, savePageContent, discardPageDraft } from "@/lib/page-content.functions";
 import { ImageUploader } from "@/components/admin/ImageUploader";
-import { PageLivePreview } from "@/components/admin/PageLivePreview";
 import {
   PAGE_DEFAULTS,
   mergePageContent,
@@ -39,8 +38,6 @@ import {
   RefreshCw,
   ExternalLink,
   Save,
-  Eye,
-  EyeOff,
   ArrowUp,
   ArrowDown,
   GripVertical,
@@ -849,7 +846,6 @@ export function PageEditor({ pageKey: page, fieldFilter }: { pageKey: PageKey; f
   const schema = SCHEMAS[page];
   // When a fieldFilter is provided, only render those fields.
   const visibleFields = fieldFilter ? schema.fields.filter((f) => fieldFilter.includes(f.name)) : schema.fields;
-  const [showPreview, setShowPreview] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["page-draft", page],
@@ -909,8 +905,6 @@ export function PageEditor({ pageKey: page, fieldFilter }: { pageKey: PageKey; f
     setDraft({ ...PAGE_DEFAULTS[page] });
   }
 
-  const previewablePath = schema.preview.startsWith("/__") ? "/does-not-exist-preview" : schema.preview;
-  const drafts = { [page]: draft };
 
   const layout = PAGE_LAYOUTS[page] ?? {};
   const groups = buildGroups(layout, visibleFields);
@@ -933,10 +927,6 @@ export function PageEditor({ pageKey: page, fieldFilter }: { pageKey: PageKey; f
           )}
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" onClick={() => setShowPreview((v) => !v)}>
-            {showPreview ? <EyeOff className="w-4 h-4 mr-1" /> : <Eye className="w-4 h-4 mr-1" />}
-            {showPreview ? "Hide preview" : "Show preview"}
-          </Button>
           <Button asChild variant="outline">
             <Link to={schema.preview} target="_blank">
               <ExternalLink className="w-4 h-4 mr-1" /> Open
@@ -979,7 +969,7 @@ export function PageEditor({ pageKey: page, fieldFilter }: { pageKey: PageKey; f
         </div>
       </div>
 
-      <div className={showPreview ? "grid grid-cols-1 xl:grid-cols-[minmax(0,480px)_1fr] gap-6" : ""}>
+      <div>
         <div>
           {isLoading ? (
             <div className="bg-background border border-border rounded-lg p-10 text-center text-foreground/60">
@@ -1129,11 +1119,6 @@ export function PageEditor({ pageKey: page, fieldFilter }: { pageKey: PageKey; f
           )}
         </div>
 
-        {showPreview && (
-          <div className="min-h-[600px]">
-            <PageLivePreview path={previewablePath} drafts={drafts} />
-          </div>
-        )}
       </div>
     </div>
   );

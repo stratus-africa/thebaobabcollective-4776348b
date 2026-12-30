@@ -35,7 +35,6 @@ import {
 } from "@/lib/destinations.data";
 import { MEDIA_ASSETS } from "@/lib/media-assets";
 import { MediaLibraryPicker } from "@/components/admin/MediaLibraryPicker";
-import { PageLivePreview } from "@/components/admin/PageLivePreview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -112,7 +111,6 @@ export function AdminDestinationsMapHub() {
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
-  const [showPreview, setShowPreview] = useState<boolean>(false);
 
   // Dialogs & Pickers
   const [mediaPickerOpen, setMediaPickerOpen] = useState<boolean>(false);
@@ -449,17 +447,6 @@ export function AdminDestinationsMapHub() {
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setShowPreview((prev) => !prev)}
-            className="text-xs font-semibold"
-          >
-            <Eye className="w-3.5 h-3.5 mr-1.5" />
-            {showPreview ? "Hide Preview" : "Show Preview"}
-          </Button>
-
           <Button asChild variant="outline" size="sm" className="text-xs font-semibold">
             <Link to="/destinations" target="_blank" rel="noreferrer">
               <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
@@ -921,31 +908,6 @@ export function AdminDestinationsMapHub() {
           </div>
         </div>
       </div>
-
-      {/* ── 3. LIVE VISITOR PREVIEW PANEL ────────────────────────────── */}
-      {showPreview && (
-        <div className="mt-8 pt-8 border-t border-border space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-xs capitalize text-primary font-bold">
-                Visitor Experience
-              </span>
-              <h2 className="font-semibold text-lg text-foreground">Live Public Map Preview</h2>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowPreview(false)}
-              className="text-xs"
-            >
-              Close Preview
-            </Button>
-          </div>
-          <div className="border border-border rounded-lg overflow-hidden shadow-2xl">
-            <PageLivePreview path="/destinations" drafts={{}} />
-          </div>
-        </div>
-      )}
 
       {/* ── 4. MEDIA LIBRARY PICKER DIALOG ───────────────────────────── */}
       <MediaLibraryPicker

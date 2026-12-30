@@ -16,7 +16,6 @@ import {
   Sparkles,
   Compass,
   Check,
-  Eye,
   Move,
   RotateCcw,
 } from "lucide-react";
@@ -44,7 +43,6 @@ import {
 import { Completeness, ContentStatusBadge } from "@/components/admin/content/ContentManager";
 import { SeoFields } from "@/components/admin/content/SeoFields";
 import { UnsavedGuard } from "@/components/admin/content/UnsavedGuard";
-import { openPreview } from "@/components/admin/content/open-preview";
 import { useRefreshContent } from "@/components/admin/content/use-refresh-content";
 import { adminDestinationRelations } from "@/lib/content-admin.functions";
 import { destinationCompleteness, missingLabels } from "@/lib/content-completeness";
@@ -368,23 +366,6 @@ function AdminDestinationEdit() {
           >
             Cancel
           </Button>
-          {saved.id && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={dirty}
-              title={dirty ? "Save your changes to preview them" : undefined}
-              onClick={() =>
-                void openPreview(
-                  "destinations",
-                  `/destinations/${saved.slug}`,
-                  saved.published ? "published" : "draft",
-                )
-              }
-            >
-              <Eye /> Preview
-            </Button>
-          )}
           <Button
             type="submit"
             disabled={mUpsert.isPending}

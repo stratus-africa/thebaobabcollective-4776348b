@@ -651,16 +651,6 @@ function ManagedImageUpload({
         <FolderOpen className="w-3.5 h-3.5 mr-1" /> Choose from media library
       </Button>
 
-      <Input
-        value={value ?? ""}
-        onChange={(e) => {
-          setFileMeta(null);
-          onChange(e.target.value);
-        }}
-        placeholder="…or paste an image URL"
-        className="text-xs"
-      />
-
       {value && (
         <div className="space-y-2 pt-1">
           <p className="text-xs font-medium text-foreground/60 capitalize">Focal point</p>

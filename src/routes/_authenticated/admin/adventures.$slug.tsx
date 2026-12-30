@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Eye, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { MultiImageUploader } from "@/components/admin/MultiImageUploader";
@@ -10,7 +10,6 @@ import { Completeness, ContentStatusBadge } from "@/components/admin/content/Con
 import { LinesField } from "@/components/admin/content/LinesField";
 import { SeoFields } from "@/components/admin/content/SeoFields";
 import { UnsavedGuard } from "@/components/admin/content/UnsavedGuard";
-import { openPreview } from "@/components/admin/content/open-preview";
 import { useRefreshContent } from "@/components/admin/content/use-refresh-content";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -133,24 +132,6 @@ function AdventureEditor({ saved, isNew }: { saved: AdventuresSignature; isNew: 
           <Completeness percent={completeness.percent} missing={missingLabels(completeness)} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!isNew && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={dirty}
-              title={dirty ? "Save your changes to preview them" : undefined}
-              onClick={() =>
-                void openPreview(
-                  "adventures",
-                  `/adventures/${saved.slug}`,
-                  saved.status ?? "published",
-                )
-              }
-            >
-              <Eye />
-              Preview
-            </Button>
-          )}
           <Button type="submit" disabled={mutation.isPending}>
             {mutation.isPending ? <Loader2 className="animate-spin" /> : <Save />}
             {mutation.isPending ? "Saving…" : "Save Adventure"}

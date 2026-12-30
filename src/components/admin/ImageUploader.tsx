@@ -3,7 +3,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { FolderOpen, Loader2, X, Image as ImageIcon, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { adminUploadImage } from "@/lib/admin.functions";
@@ -24,8 +23,6 @@ export type ImageUploaderProps = {
   accept?: string;
   /** Compact preview-in-corner layout (used inside table rows / small forms) */
   compact?: boolean;
-  /** Hide the "or paste a URL" fallback input */
-  hideUrlInput?: boolean;
   /** Recommended pixel dimensions — shown as a hint and validated on upload. */
   recommended?: { width: number; height: number; note?: string };
   className?: string;
@@ -84,7 +81,6 @@ export function ImageUploader({
   maxSizeMB = 8,
   accept = DEFAULT_ACCEPT,
   compact = false,
-  hideUrlInput = false,
   recommended,
   className,
 
@@ -301,17 +297,6 @@ export function ImageUploader({
             <FolderOpen className="w-3.5 h-3.5" /> Choose from library
           </button>
         </label>
-      )}
-
-      {!hideUrlInput && (
-        <div className="mt-3">
-          <Input
-            value={value ?? ""}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder="…or paste an image URL"
-            className="text-xs"
-          />
-        </div>
       )}
 
       {error && (

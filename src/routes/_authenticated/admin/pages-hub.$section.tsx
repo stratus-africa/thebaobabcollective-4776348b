@@ -38,13 +38,16 @@ type HubSection = { title: string; description: string; tabs: HubTab[] };
 function MultiEditorTabs({ editors, tabLabel }: { editors: SubEditor[]; tabLabel: string }) {
   const [activeEditor, setActiveEditor] = useState(editors[0].pageKey);
   return (
-    <Tabs value={activeEditor} onValueChange={(v) => setActiveEditor(v as PageKey)} className="space-y-4">
-      <div className="flex items-center gap-3">
+    <Tabs value={activeEditor} onValueChange={(v) => setActiveEditor(v as PageKey)} className="space-y-5">
+      <div className="flex items-center gap-3 md:hidden">
         <label className="text-xs font-semibold capitalize text-foreground/60 shrink-0">
           Sub-section
         </label>
         <Select value={activeEditor} onValueChange={(v) => setActiveEditor(v as PageKey)}>
-          <SelectTrigger className="w-full max-w-xs bg-background border border-border font-medium text-sm">
+          <SelectTrigger
+            aria-label={`${tabLabel} sub-section`}
+            className="w-full max-w-xs bg-background border border-border font-medium text-sm"
+          >
             <SelectValue placeholder="Select sub-section…" />
           </SelectTrigger>
           <SelectContent>
@@ -62,6 +65,24 @@ function MultiEditorTabs({ editors, tabLabel }: { editors: SubEditor[]; tabLabel
           </SelectContent>
         </Select>
       </div>
+      <TabsList
+        aria-label={`${tabLabel} sections`}
+        className="hidden md:flex h-auto w-fit max-w-full flex-wrap justify-start gap-1 rounded-lg border border-border bg-muted/50 p-1"
+      >
+        {editors.map((ed) => {
+          const EdIcon = ed.icon;
+          return (
+            <TabsTrigger
+              key={ed.pageKey}
+              value={ed.pageKey}
+              className="gap-2 rounded-md px-3.5 py-2 text-sm text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm"
+            >
+              {EdIcon && <EdIcon className="size-4" />}
+              {ed.label}
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
       <div className="min-w-0">
         {editors.map((ed) => (
           <TabsContent key={ed.pageKey} value={ed.pageKey} className="mt-0">
@@ -706,14 +727,17 @@ function PagesHub() {
 
       <Tabs value={activeTab} onValueChange={handleTabChange} orientation="horizontal" className="flex flex-col gap-6">
         {/* Mobile Dropdown Selector (hidden on desktop) */}
-        <div className="md:hidden flex items-center gap-3">
+        <div className="flex items-center gap-3 md:hidden">
           <label className="text-xs font-semibold capitalize text-foreground/60 shrink-0">
             Section
           </label>
           <Select value={activeTab} onValueChange={handleTabChange}>
-            <SelectTrigger className="w-full max-w-xs bg-background border border-border font-medium text-sm">
-              <SelectValue placeholder="Select section…" />
-            </SelectTrigger>
+            <SelectTrigger
+            aria-label={`${cfg.title} section`}
+            className="w-full max-w-xs bg-background border border-border font-medium text-sm"
+          >
+            <SelectValue placeholder="Select section…" />
+          </SelectTrigger>
             <SelectContent>
               {cfg.tabs.map((t) => {
                 const Icon = t.icon;
@@ -730,17 +754,20 @@ function PagesHub() {
           </Select>
         </div>
 
-        {/* Horizontal section tabs */}
-        <TabsList className="flex w-full h-auto overflow-x-auto bg-transparent p-0 gap-1 justify-start border-b border-border rounded-none">
+        {/* Wrapped section tabs on desktop */}
+        <TabsList
+          aria-label={`${cfg.title} sections`}
+          className="hidden md:flex h-auto w-full flex-wrap justify-start gap-1.5 rounded-xl border border-border bg-muted/40 p-1.5"
+        >
           {cfg.tabs.map((t) => {
             const Icon = t.icon;
             return (
               <TabsTrigger
                 key={t.value}
                 value={t.value}
-                className="shrink-0 justify-start gap-2 rounded-none border-b-2 border-transparent bg-transparent px-4 py-2.5 text-muted-foreground data-[state=active]:border-b-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+                className="shrink-0 gap-2 rounded-lg border border-transparent bg-transparent px-3.5 py-2.5 text-sm text-muted-foreground hover:bg-background/70 hover:text-foreground data-[state=active]:border-primary/20 data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm"
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="size-4" />
                 {t.label}
               </TabsTrigger>
             );

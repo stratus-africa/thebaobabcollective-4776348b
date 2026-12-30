@@ -5,7 +5,6 @@ import {
   Archive,
   ChevronLeft,
   ChevronRight,
-  Eye,
   GripVertical,
   ImageOff,
   MoreHorizontal,
@@ -18,7 +17,6 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { FormattedText } from "@/components/site/FormattedText";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -31,13 +29,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,7 +60,6 @@ import {
   type ContentStatus,
 } from "@/lib/content-items";
 import { cn } from "@/lib/utils";
-import { openPreview } from "./open-preview";
 import { useRefreshContent } from "./use-refresh-content";
 
 const STATUS_DOTS: Record<ContentStatus, string> = {
@@ -188,7 +178,6 @@ export function ContentManager({
 
   const [selected, setSelected] = useState<string[]>([]);
   const [deleting, setDeleting] = useState<ContentItem[]>([]);
-  const [preview, setPreview] = useState<ContentItem | null>(null);
   const [dragged, setDragged] = useState<ContentItem | null>(null);
 
   const change = useMutation({
@@ -236,11 +225,6 @@ export function ContentManager({
     return () => clearTimeout(timer);
   }, [text]);
   const filter = (patch: ContentSearch) => onSearch({ ...search, page: undefined, ...patch });
-
-  const showPreview = (item: ContentItem) => {
-    if (item.path) void openPreview(kind, item.path, item.status);
-    else setPreview(item);
-  };
 
   return (
     <div className="space-y-4">
@@ -488,12 +472,6 @@ export function ContentManager({
                       <Pencil />
                       Edit
                     </Button>
-                    {(item.path || item.body !== null) && (
-                      <Button size="sm" variant="outline" onClick={() => showPreview(item)}>
-                        <Eye />
-                        Preview
-                      </Button>
-                    )}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
@@ -628,21 +606,6 @@ export function ContentManager({
         </AlertDialogContent>
       </AlertDialog>
 
-      <Dialog open={preview !== null} onOpenChange={(open) => !open && setPreview(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{preview?.title}</DialogTitle>
-            <DialogDescription>
-              {preview && STATUS_LABELS[preview.status]}
-              {kind === "testimonials" && preview ? `. ${preview.subtitle}` : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <FormattedText
-            value={preview?.body}
-            className="max-h-[60vh] overflow-y-auto text-sm leading-relaxed"
-          />
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
