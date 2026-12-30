@@ -2,7 +2,9 @@
 
 - Use the existing shadcn sidebar, buttons, tabs and tables for admin navigation and dashboard UI; keep admin theme tokens scoped to `.admin-theme` so public pages retain their design.
 - Admin dashboard charts are small hand-written SVG components in `src/components/admin/DashboardCharts.tsx`; do not add a chart library (keeps the admin bundle light).
-- Dashboard aggregation logic lives in pure helpers such as `src/lib/enquiry-trends.ts` with a sibling test; `adminDashboard` only fetches rows and calls them.
+- Dashboard aggregation lives in pure helpers (`src/lib/enquiry-trends.ts`, `dashboard-summary.ts`, `content-completeness.ts`) with sibling tests; `src/lib/dashboard.functions.ts` only fetches rows and calls them, and throws on a failed read so an error never shows as zero.
+- Admin adventure data comes from `adventures_page_blocks.signatures`, which the public site renders; the old `adventures` table is unused and must not feed counts.
+- `email_send_log` is server-only: read it with `supabaseAdmin` after the admin check, because signed-in reads return no rows.
 - Every admin page starts with `AdminPageHeader` (`src/components/admin/AdminPageHeader.tsx`), and admin files use only shadcn tokens (primary, accent, muted, destructive, warning), never the public palette classes (gold, forest, cream) or uppercase/letter-spaced labels; keeps all admin screens matching the dashboard.
 - The admin layout adds `admin-theme` to `document.body` while mounted, because dialogs, selects and menus render in portals outside the layout.
 - `Footer` loads its own saved content with the `["page-content", "footer"]` query when no `content` prop is passed; pages render `<Footer />` bare.

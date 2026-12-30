@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { toast } from "sonner";
+import { calculateCompleteness } from "@/lib/content-completeness";
 import {
   ArrowDown,
   ArrowUp,
@@ -90,48 +91,6 @@ function humanSize(bytes: number) {
     unitIndex += 1;
   }
   return `${value.toFixed(value >= 10 || unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
-}
-
-type CompletenessResult = {
-  percent: number;
-  items: { label: string; done: boolean; weight: number }[];
-};
-
-function calculateCompleteness(adv: AdventuresSignature): CompletenessResult {
-  const hasImage = Boolean(adv.image?.trim());
-  const hasAlt = Boolean(adv.imageAlt?.trim());
-  const hasBasic = Boolean(adv.name?.trim() && adv.region?.trim() && adv.nights?.trim());
-  const hasDiff = Boolean(adv.difficulty?.trim());
-  const hasDesc = Boolean(adv.description?.trim());
-  const hasHighlights = Boolean(adv.highlights && adv.highlights.filter(Boolean).length > 0);
-  const hasPlanning = Boolean(
-    (adv.included && adv.included.filter(Boolean).length > 0) ||
-    (adv.notIncluded && adv.notIncluded.filter(Boolean).length > 0),
-  );
-  const hasCategories = Boolean(
-    (adv.experienceTypes && adv.experienceTypes.length > 0) ||
-    (adv.travelStyles && adv.travelStyles.length > 0) ||
-    (adv.destinations && adv.destinations.length > 0),
-  );
-  const hasItinerary = Boolean(adv.itinerary && adv.itinerary.length > 0);
-
-  const items = [
-    { label: "Hero Image", done: hasImage, weight: 15 },
-    { label: "Alt Text", done: hasAlt, weight: 5 },
-    { label: "Core Details (Name, Region, Duration)", done: hasBasic, weight: 15 },
-    { label: "Difficulty / Pacing", done: hasDiff, weight: 5 },
-    { label: "Full Description", done: hasDesc, weight: 15 },
-    { label: "Highlights", done: hasHighlights, weight: 15 },
-    { label: "Inclusions & Exclusions", done: hasPlanning, weight: 10 },
-    { label: "Experience & Travel Styles", done: hasCategories, weight: 10 },
-    { label: "Daily Itinerary", done: hasItinerary, weight: 10 },
-  ];
-
-  const earned = items.reduce((sum, i) => sum + (i.done ? i.weight : 0), 0);
-  return {
-    percent: Math.min(100, Math.round(earned)),
-    items,
-  };
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { adminDashboard } from "@/lib/admin.functions";
+import { adminDashboard, type DashboardData } from "@/lib/dashboard.functions";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -56,6 +56,7 @@ import {
   PanelsTopLeft,
   ChevronDown,
   Search,
+  Plane,
 } from "lucide-react";
 
 type NavItem = {
@@ -63,7 +64,7 @@ type NavItem = {
   label: string;
   icon?: any;
   exact?: boolean;
-  getBadge?: (data: any) => string | number | undefined;
+  getBadge?: (data: DashboardData | undefined) => string | number | undefined;
   children?: NavItem[];
 };
 
@@ -75,19 +76,20 @@ const groups: NavGroup[] = [
     items: [{ to: "/admin", label: "Dashboard", icon: LayoutGrid, exact: true }],
   },
   {
-    label: "Management",
+    label: "Inbox & Communication",
     items: [
       {
         to: "/admin/enquiries",
         label: "Enquiries",
         icon: MessageSquare,
-        getBadge: (d) => (d?.unhandled_enquiries ? d.unhandled_enquiries : undefined),
+        getBadge: (d) => d?.enquiries.new || undefined,
       },
+      { to: "/admin/private-travel", label: "Private Travel Requests", icon: Plane },
       { to: "/admin/subscribers", label: "Subscribers", icon: Mail },
     ],
   },
   {
-    label: "Content & Pages",
+    label: "Website Content",
     items: [
       { to: "/admin/adventures", label: "Adventures", icon: Compass },
       { to: "/admin/content/destinations", label: "Destinations", icon: MapPin },
@@ -97,12 +99,17 @@ const groups: NavGroup[] = [
         label: "Journal",
         icon: FileText,
         getBadge: (d) =>
-          d?.draft_articles
-            ? `${d.draft_articles} draft${d.draft_articles === 1 ? "" : "s"}`
+          d?.journal.drafts
+            ? `${d.journal.drafts} draft${d.journal.drafts === 1 ? "" : "s"}`
             : undefined,
       },
       { to: "/admin/content/testimonials", label: "Testimonials", icon: Star },
       { to: "/admin/content/faqs", label: "FAQs", icon: HelpCircle },
+    ],
+  },
+  {
+    label: "Website Configuration",
+    items: [
       {
         to: "/admin/pages-hub",
         label: "Landing Pages",
@@ -117,14 +124,9 @@ const groups: NavGroup[] = [
           { to: "/admin/pages/contact", label: "Contact Us" },
         ],
       },
-    ],
-  },
-  {
-    label: "System",
-    items: [
-      { to: "/admin/menu", label: "Menu & Navigation", icon: Menu },
-      { to: "/admin/pages/seo", label: "Global SEO", icon: Globe },
       { to: "/admin/media", label: "Media Library", icon: Images },
+      { to: "/admin/menu", label: "Menu & Navigation", icon: Menu },
+      { to: "/admin/pages/seo", label: "SEO Management", icon: Globe },
       { to: "/admin/settings", label: "Settings", icon: Settings },
     ],
   },
@@ -177,7 +179,7 @@ function AdminNavigation({
   countsData,
 }: {
   pathname: string;
-  countsData: Awaited<ReturnType<typeof adminDashboard>> | undefined;
+  countsData: DashboardData | undefined;
 }) {
   const { setOpenMobile, setOpen, state, isMobile } = useSidebar();
   const { logoUrl } = useSiteSettings();

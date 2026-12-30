@@ -12,6 +12,9 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { MessageSquare as HeaderIcon, Plane as PrivateIcon } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/enquiries")({
+  // `id` opens one enquiry directly, for links from the dashboard.
+  validateSearch: (search: Record<string, unknown>): { id?: string } =>
+    typeof search["id"] === "string" ? { id: search["id"] } : {},
   component: EnquiriesTabs,
 });
 
@@ -50,10 +53,17 @@ function EnquiriesAdmin() {
   const list = useServerFn(adminListEnquiries);
   const update = useServerFn(adminUpdateEnquiry);
   const qc = useQueryClient();
-  const [status, setStatus] = useState<StatusFilter>("new");
+  const { id: linkedId } = Route.useSearch();
+  const [status, setStatus] = useState<StatusFilter>(linkedId ? "all" : "new");
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(linkedId ?? null);
+
+  useEffect(() => {
+    if (!linkedId) return;
+    setStatus("all");
+    setExpanded(linkedId);
+  }, [linkedId]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search), 250);
@@ -72,6 +82,8 @@ function EnquiriesAdmin() {
         vars.status === "handled" ? "Marked as handled" : vars.status === "spam" ? "Marked as spam" : "Reopened",
       );
       qc.invalidateQueries({ queryKey: ["admin-enquiries"] });
+      qc.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      qc.invalidateQueries({ queryKey: ["admin-enquiry-report"] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Update failed"),
   });
