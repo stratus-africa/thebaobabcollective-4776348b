@@ -5,6 +5,6 @@
 - [x] Refine the public header, homepage typography and experience cards while preserving the safari colours; verify desktop and mobile navigation and enquiries.
 - [x] Admin brief Phase 1: dashboard figures, Action Required, enquiry analytics, activity, menu groups (Bookings stays removed).
 - [x] Admin brief Phase 2: enquiry statuses, priorities, notes, follow-ups, filters, detail panel and history.
-- [ ] Admin brief Phase 3: content management (waits for the owner to start it).
-- [ ] Admin brief Phase 4: security review and audit log (after Phase 3).
+- [x] Admin brief Phase 3: shared content lists, completeness, publishing, bulk actions, previews, search texts and Media Library use checks.
+- [ ] Admin brief Phase 4: security review and audit log (waits for the owner to start it; include closing direct database reads of draft adventures once this version is published).
 - [ ] Admin brief Phase 5: analytics and optimisation (after Phase 4).

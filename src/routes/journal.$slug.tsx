@@ -5,7 +5,7 @@ import { Footer } from "@/components/site/Footer";
 import { EnquireDialog } from "@/components/site/EnquireDialog";
 import { SiteImage } from "@/components/site/SiteImage";
 import { articles as staticArticles, getArticle as getStaticArticle } from "@/lib/content";
-import { getArticleBySlug, getArticles } from "@/lib/cms.functions";
+import { getArticleBySlug, getArticles, getHiddenArticles } from "@/lib/cms.functions";
 import { errorMessage } from "@/lib/route-error";
 import { PreviewNotice } from "@/components/site/PreviewNotice";
 import { parsePreviewSearch, previewRow } from "@/lib/content-preview.functions";
@@ -51,7 +51,7 @@ export const Route = createFileRoute("/journal/$slug")({
     let article: ArticleView | null = dbRow ? toView(dbRow) : null;
     if (!article) {
       const stat = getStaticArticle(params.slug);
-      if (stat) article = { ...stat };
+      if (stat && !(await getHiddenArticles()).includes(stat.slug)) article = { ...stat };
     }
     if (!article) throw notFound();
 
@@ -61,7 +61,8 @@ export const Route = createFileRoute("/journal/$slug")({
     if (dbAll && dbAll.length > 0) {
       relatedPool = dbAll.map(toView);
     } else {
-      relatedPool = staticArticles.map((a) => ({ ...a }));
+      const hidden = await getHiddenArticles();
+      relatedPool = staticArticles.filter((a) => !hidden.includes(a.slug)).map((a) => ({ ...a }));
     }
     const related = relatedPool.filter((a) => a.slug !== article.slug).slice(0, 2);
 

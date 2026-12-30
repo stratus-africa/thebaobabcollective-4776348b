@@ -373,7 +373,6 @@ function AdventureEditor({ saved, isNew }: { saved: AdventuresSignature; isNew: 
 
           <Panel title="Main photo">
             <ImageUploader
-              label="Main photo"
               value={draft.image}
               onChange={(url) => set("image", url)}
             />

@@ -59,6 +59,19 @@ export const getArticles = createServerFn({ method: "GET" }).handler(async () =>
   return data ?? [];
 });
 
+/** Built-in articles the administrator has unpublished or not yet released, so they stay hidden. */
+export const getHiddenArticles = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { getArticle } = await import("@/lib/content");
+  const { data, error } = await supabaseAdmin
+    .from("journal_articles")
+    .select("slug")
+    .eq("published", false)
+    .or(`scheduled_at.is.null,scheduled_at.gt.${new Date().toISOString()}`);
+  if (error) throw new Error(error.message);
+  return data.map((a) => a.slug).filter((slug) => getArticle(slug));
+});
+
 export const getArticleBySlug = createServerFn({ method: "GET" })
   .validator((d: { slug: string }) => d)
   .handler(async ({ data }) => {

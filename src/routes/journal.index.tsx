@@ -4,7 +4,7 @@ import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { SiteImage } from "@/components/site/SiteImage";
 import { articles as staticArticles } from "@/lib/content";
-import { getArticles } from "@/lib/cms.functions";
+import { getArticles, getHiddenArticles } from "@/lib/cms.functions";
 
 type Article = {
   slug: string;
@@ -29,9 +29,10 @@ function normalize(row: any): Article {
 export const Route = createFileRoute("/journal/")({
   loader: async () => {
     const db = await getArticles().catch(() => [] as any[]);
+    const hidden = db.length > 0 ? [] : await getHiddenArticles();
     const list: Article[] = db && db.length > 0
       ? db.map(normalize)
-      : staticArticles.map((a) => ({
+      : staticArticles.filter((a) => !hidden.includes(a.slug)).map((a) => ({
           slug: a.slug, title: a.title, excerpt: a.excerpt, image: a.image,
           category: a.category, readTime: a.readTime,
         }));
